@@ -187,3 +187,23 @@ button:disabled { opacity: .5; cursor: default; }
 
 .titre-schema { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .titre-schema h2 { margin-bottom: .5rem; }
+
+/* Cycliste */
+.cycliste { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1.5rem; border: 0; border-top: 1px solid var(--bordure); margin: .25rem 0 0; padding: .9rem 0 0; }
+.cycliste legend { float: left; width: 100%; font-weight: 700; padding: 0; margin-bottom: .4rem; }
+.cycliste label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .2rem; }
+.cycliste input { width: 9rem; font-size: 1.05rem; }
+.cycliste .aide { flex-basis: 100%; margin: 0; font-size: .85rem; }
+
+/* Pneu */
+#saisie input[data-type="pneu"] { width: 6.5rem; text-align: right; }
+#saisie select[data-type="jante"] { width: 6.5rem; }
+.aide-pneu { display: block; font-size: .8rem; color: var(--texte-doux); }
+[aria-invalid="true"] { border-color: var(--alerte-texte); outline: 2px solid var(--alerte-texte); }
+
+/* Résultats en erreur */
+#resultats tr.erreur th, #resultats tr.erreur td { background: var(--alerte-fond); color: var(--alerte-texte); font-weight: 600; }
+
+/* Pied sur le schéma */
+#schema .pied line { stroke-width: 2; stroke-linecap: round; }
+#schema .pied .chaussure { stroke-width: 7; stroke-opacity: .55; }

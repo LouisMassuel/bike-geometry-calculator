@@ -11,11 +11,11 @@ Fait en HTML, CSS et JavaScript, sans dépendance ni étape de build.
 - axe-couronne de fourche nécessaire pour que le vélo soit à plat
 - tube horizontal effectif et sa pente
 - reach et stack au cintre, drop et distance selle → cintre, recul de selle
-- marge entre l'axe de pédale et le pneu avant
+- marge entre les orteils et le pneu avant en braquant (toe overlap), d'après la pointure ou la longueur de chaussure, et marge à l'axe de pédale
 - jeu entre le pneu arrière et le tube de selle (droit ou cintré), courbure minimale et bases minimales pour dégager la roue
 - jeu entre le pneu avant et le tube diagonal, selon l'attache sur la douille
 
-Des alertes s'affichent quand un pneu touche le cadre ou quand la fourche ne peut pas loger la roue.
+Des alertes s'affichent quand un pneu touche le cadre, quand le pied touche la roue avant en braquant, ou quand la fourche ne peut pas loger la roue. Les cotes en défaut passent en rouge dans les résultats.
 
 ## Utilisation
 
@@ -26,6 +26,11 @@ Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 - exporter le schéma en PNG haute résolution (2544 px de large) avec le bouton « Exporter en PNG », par exemple pour le donner à un générateur d'images
 - copier un lien qui contient les deux géométries
 - exporter et importer les géométries en JSON
+
+## Cycliste et pneus
+
+- **Pointure** (EU) et **longueur de chaussure** (mm, facultative) en haut de page, communes aux deux vélos. Sans longueur, elle est estimée : pointure × 2/3 cm + 10 mm (≈ 297 mm en 43). Le bout de la chaussure est placé à 34 % de sa longueur devant l'axe de pédale (cale sous l'avant-pied), manivelle pointée vers l'axe avant : c'est la position qui touche quand on braque.
+- **Jante** (26, 27.5, 29, 32") et **pneu** dans le tableau, par vélo. Le pneu se saisit en pouces VTT (`2.4`, `2,4"`) ou en mm (`61`, `61 mm`) : sous 10, ce sont des pouces. Le diamètre extérieur est recalculé, et reste modifiable pour y mettre une mesure.
 
 ## Dégager la roue arrière
 
@@ -51,6 +56,8 @@ Au lieu de modifier les champs un par un, tu peux écrire ce que tu veux changer
 | `B roue 32x2.4` | remplit le diamètre de roue estimé (26, 27.5, 29, 32) |
 | `B roue 830` | diamètre de roue en mm |
 | `B courbure 35` | courbure (flèche) du tube de selle en mm |
+| `B pneu 2.6`, `pneu 65 mm`, `A jante 29` | pneu en pouces ou en mm, jante ; le diamètre suit |
+| `pointure 44`, `chaussure 305`, `chaussure auto` | pied du cycliste |
 | `copier A dans B`, `échanger`, `charger B 32`, `B nom Mon vélo` | actions sur les géométries |
 
 Les lignes non comprises restent dans le champ pour être corrigées, et **Annuler la dernière modification** revient en arrière. Les cotes se reconnaissent par leur nom ou un raccourci (`ha`, `sa`, `cs`, `drop`, `offset`, `entretoises`, `rise`…) : la liste complète est dans `commandes.js`.
@@ -89,6 +96,7 @@ tests/            tests du moteur (node --test)
 - Fourche rigide, roue avant droite. Tubes droits, sauf le bas du tube de selle s'il est cintré.
 - Les dégagements sont mesurés en vue de côté : la largeur du pneu entre les bases n'est pas vérifiée.
 - Tige de selle sans recul.
+- Pied : estimation, à affiner avec la vraie longueur de chaussure et la position des cales.
 
 ## Licence
 

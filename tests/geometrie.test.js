@@ -74,3 +74,32 @@ test('Specialized Chisel : retrouve les cotes publiées pour chaque taille', () 
     proche(cotes.trail, 101.6, 0.3, `trail ${taille}`);
   }
 });
+
+test('pied : longueur de chaussure estimée et dépassement des orteils', () => {
+  const { longueurChaussureEstimee } = require('../geometrie.js');
+  proche(longueurChaussureEstimee(43), 296.7, 0.1, 'chaussure en 43');
+  const p = PRESETS.velo32;
+  const auto = calculer(p, { pointure: 43 }).cotes;
+  const mesuree = calculer(p, { pointure: 43, longueurChaussure: 320 }).cotes;
+  // La marge orteils = marge à l'axe de pédale − 34 % de la longueur de chaussure
+  proche(auto.margeAxePedale - auto.margeOrteils, 0.34 * 296.67, 0.1, 'dépassement auto');
+  proche(mesuree.margeAxePedale - mesuree.margeOrteils, 0.34 * 320, 1e-9, 'dépassement mesuré');
+});
+
+test('pied trop grand : erreur de chevauchement avec le pneu avant', () => {
+  const p = PRESETS.velo32;
+  assert.ok(!calculer(p, { pointure: 43 }).alertes.some((a) => a.includes('orteils')));
+  const r = calculer(p, { pointure: 43, longueurChaussure: 350 });
+  assert.ok(r.cotes.margeOrteils < 0);
+  assert.ok(r.alertes.some((a) => a.includes('Chevauchement orteils')));
+});
+
+test('largeur de pneu en mm ou en pouces', () => {
+  const { lireLargeurPneu } = require('../geometrie.js');
+  proche(lireLargeurPneu('2.4'), 60.96, 1e-9, '2.4');
+  proche(lireLargeurPneu('2,4"'), 60.96, 1e-9, '2,4"');
+  assert.equal(lireLargeurPneu('61 mm'), 61);
+  assert.equal(lireLargeurPneu('61'), 61);
+  assert.ok(Number.isNaN(lireLargeurPneu('300')));
+  assert.ok(Number.isNaN(lireLargeurPneu('large')));
+});

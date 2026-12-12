@@ -24,6 +24,18 @@
         <label for="preset-b">Mon projet</label>
         <select id="preset-b" class="preset"></select>
       </div>
+      <fieldset class="cycliste">
+        <legend>Cycliste <span class="unite">(commun aux deux vélos)</span></legend>
+        <div>
+          <label for="pointure">Pointure <span class="unite">EU</span></label>
+          <input id="pointure" type="number" min="30" max="55" step="0.5" inputmode="decimal">
+        </div>
+        <div>
+          <label for="chaussure">Longueur de chaussure <span class="unite">mm, facultatif</span></label>
+          <input id="chaussure" type="number" min="200" max="400" step="1" inputmode="numeric" aria-describedby="aide-chaussure">
+        </div>
+        <p id="aide-chaussure" class="aide">Longueur hors tout, du talon au bout. Vide : estimée d'après la pointure.</p>
+      </fieldset>
     </section>
 
     <section class="schema-zone" aria-labelledby="h-schema">
@@ -109,15 +121,11 @@
                 <span id="titre-a" class="visuellement-cache">A</span>
                 <label class="visuellement-cache" for="nom-a">Nom de la géométrie A</label>
                 <input id="nom-a" class="nom" type="text">
-                <label class="visuellement-cache" for="roue-a">Taille de roue pour A</label>
-                <select id="roue-a"></select>
               </th>
               <th scope="col">
                 <span id="titre-b" class="visuellement-cache">B</span>
                 <label class="visuellement-cache" for="nom-b">Nom de la géométrie B</label>
                 <input id="nom-b" class="nom" type="text">
-                <label class="visuellement-cache" for="roue-b">Taille de roue pour B</label>
-                <select id="roue-b"></select>
               </th>
             </tr>
           </thead>
@@ -149,8 +157,9 @@
         <li>Vélo posé à plat : l'axe-couronne de la fourche est <em>calculé</em> pour que les deux axes soient à la même hauteur.</li>
         <li>Roue avant dans l'axe. Le tube de selle peut être cintré vers l'avant ; le jeu avec le pneu arrière est mesuré en vue de côté, sans tenir compte de la largeur du pneu.</li>
         <li>Tige de selle sans recul : la selle est sur la ligne de l'angle de selle.</li>
-        <li>Les diamètres de roue proposés sont des estimations ; mesure ton pneu pour plus de précision.</li>
-      </ul>
+        <li>Pied : cale sous l'avant-pied, le bout de la chaussure dépasse d'environ 34 % de sa longueur devant l'axe de pédale. Le chevauchement est vérifié manivelle pointée vers l'axe avant, ce qui touche quand on braque.</li>
+        <li>Diamètre de roue estimé d'après la jante et la largeur du pneu ; tu peux le remplacer par une mesure.</li>
+              </ul>
     </section>
   </main>
 

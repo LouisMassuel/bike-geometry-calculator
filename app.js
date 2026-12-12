@@ -1,7 +1,10 @@
 /* app.js — interface du calculateur. Dépend de geometrie.js (variable globale Geometrie). */
 (function () {
   'use strict';
-  const { calculer, diametreExterieur, ROUES, PRESETS, GROUPE_PROJETS } = window.Geometrie;
+  const {
+    calculer, PRESETS, GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES,
+    lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee,
+  } = window.Geometrie;
 
   // Champs saisis : [clé, libellé, unité, pas]
   const CHAMPS = [
@@ -16,6 +19,8 @@
     ['longueurTubeSelle', 'Tube de selle (c-h)', 'mm', 1],
     ['attacheDiagonal', 'Attache diagonal sous le haut de douille', 'mm', 1],
     ['Roues et fourche'],
+    ['jante', 'Jante', '', 'jante'],
+    ['largeurPneu', 'Pneu', 'mm ou ″', 'pneu'],
     ['diametreRoue', 'Diamètre extérieur roue', 'mm', 1],
     ['offsetFourche', 'Offset fourche', 'mm', 1],
     ['cuvetteBasse', 'Cuvette basse', 'mm', 1],
@@ -45,7 +50,8 @@
     ['dropSelleCintre', 'Drop selle → cintre', 'mm'],
     ['distanceSelleCintre', 'Distance selle → cintre', 'mm'],
     ['reculSelle', 'Recul de selle', 'mm'],
-    ['chevauchementPied', 'Marge axe pédale ↔ pneu avant', 'mm'],
+    ['margeOrteils', 'Marge orteils ↔ pneu avant (en braquant)', 'mm'],
+    ['margeAxePedale', 'Marge axe pédale ↔ pneu avant', 'mm'],
     ['jeuArriereTubeSelle', 'Jeu pneu arrière ↔ tube de selle', 'mm'],
     ['flecheMinimale', 'Courbure (flèche) minimale du tube de selle', 'mm'],
     ['basesMinimalesTubeDroit', 'Bases minimales avec tube droit', 'mm'],
@@ -56,7 +62,11 @@
   const etat = {
     a: structuredClone(PRESETS.bootzipper),
     b: structuredClone(PRESETS.velo32),
+    cycliste: { ...CYCLISTE_DEFAUT },
   };
+
+  // Cotes de dégagement : en rouge dans les résultats quand elles passent sous zéro
+  const DEGAGEMENTS = ['margeOrteils', 'margeAxePedale', 'jeuArriereTubeSelle', 'jeuAvantDiagonal', 'jeuCouronne', 'gardePedale'];
 
   const $ = (s) => document.querySelector(s);
   const fmt = (v, u) => (!Number.isFinite(v) ? '—' : u === '°' ? v.toFixed(1) : v.toFixed(0));
@@ -74,15 +84,45 @@
       }
       const [cle, libelle, unite, pas] = champ;
       const idLib = `lib-${cle}`;
+      const cellule = (g) => {
+        const lien = `data-geo="${g}" data-cle="${cle}" aria-labelledby="${idLib} titre-${g}"`;
+        if (pas === 'jante') {
+          return `<td><select ${lien} data-type="jante">${JANTES.map((j) => `<option value="${j.bsd}">${j.nom}</option>`).join('')}</select></td>`;
+        }
+        if (pas === 'pneu') {
+          return `<td><input type="text" ${lien} data-type="pneu" inputmode="decimal" placeholder="2.4 ou 61"
+            aria-describedby="aide-pneu-${g}"><span class="aide-pneu" id="aide-pneu-${g}"></span></td>`;
+        }
+        return `<td><input type="number" step="${pas}" ${lien} inputmode="decimal"></td>`;
+      };
       tr.innerHTML = `<th scope="row" id="${idLib}">${libelle} <span class="unite">${unite}</span></th>` +
-        ['a', 'b'].map((g) =>
-          `<td><input type="number" step="${pas}" data-geo="${g}" data-cle="${cle}"
-             aria-labelledby="${idLib} titre-${g}" inputmode="decimal"></td>`).join('');
+        ['a', 'b'].map(cellule).join('');
       corps.appendChild(tr);
     }
+    // Jante et pneu : on recalcule le diamètre extérieur
+    corps.addEventListener('change', (e) => {
+      const el = e.target;
+      const g = el.dataset.geo;
+      if (el.dataset.type === 'jante') {
+        etat[g].jante = +el.value;
+      } else if (el.dataset.type === 'pneu') {
+        const mm = lireLargeurPneu(el.value);
+        if (!Number.isFinite(mm)) {
+          el.setAttribute('aria-invalid', 'true');
+          $(`#aide-pneu-${g}`).textContent = 'Ex. : 2.4 (pouces) ou 61 (mm)';
+          return;
+        }
+        el.removeAttribute('aria-invalid');
+        etat[g].largeurPneu = +mm.toFixed(1);
+      } else return;
+      if (etat[g].jante && etat[g].largeurPneu) {
+        etat[g].diametreRoue = Math.round(diametreExterieurMm(etat[g].jante, etat[g].largeurPneu));
+      }
+      rafraichir(true);
+    });
     corps.addEventListener('input', (e) => {
       const el = e.target;
-      if (!el.dataset.cle) return;
+      if (!el.dataset.cle || el.dataset.type) return;
       const v = parseFloat(el.value);
       if (Number.isFinite(v)) {
         etat[el.dataset.geo][el.dataset.cle] = v;
@@ -111,17 +151,6 @@
         rafraichir(true);
       });
 
-      const roue = $(`#roue-${g}`);
-      roue.innerHTML = '<option value="">Taille de roue…</option>' +
-        ROUES.map((r, i) => `<option value="${i}">${r.nom} (≈ ${diametreExterieur(r.bsd, r.largeur).toFixed(0)} mm)</option>`).join('');
-      roue.addEventListener('change', () => {
-        if (roue.value === '') return;
-        const r = ROUES[+roue.value];
-        etat[g].diametreRoue = Math.round(diametreExterieur(r.bsd, r.largeur));
-        roue.value = '';
-        rafraichir(true);
-      });
-
       $(`#nom-${g}`).addEventListener('input', (e) => {
         etat[g].nom = e.target.value;
         rafraichir(false);
@@ -130,9 +159,22 @@
   }
 
   function remplirFormulaire() {
-    document.querySelectorAll('#saisie input[data-cle]').forEach((el) => {
-      el.value = +etat[el.dataset.geo][el.dataset.cle].toFixed(2);
+    document.querySelectorAll('#saisie [data-cle]').forEach((el) => {
+      const g = el.dataset.geo;
+      const v = etat[g][el.dataset.cle];
+      if (el.dataset.type === 'jante') {
+        el.value = String(v ?? '');
+      } else if (el.dataset.type === 'pneu') {
+        el.value = v ? String(+v.toFixed(1)) : '';
+        el.removeAttribute('aria-invalid');
+        $(`#aide-pneu-${g}`).textContent = v ? `= ${(v / 25.4).toFixed(2)}″` : '';
+      } else {
+        el.value = +v.toFixed(2);
+      }
     });
+    $('#pointure').value = etat.cycliste.pointure;
+    $('#chaussure').value = etat.cycliste.longueurChaussure || '';
+    $('#chaussure').placeholder = `auto ≈ ${Math.round(longueurChaussureEstimee(etat.cycliste.pointure))}`;
     $('#nom-a').value = etat.a.nom;
     $('#nom-b').value = etat.b.nom;
   }
@@ -145,7 +187,8 @@
       const vb = rb.cotes[cle];
       const d = vb - va;
       const signe = !Number.isFinite(d) || Math.abs(d) < 0.05 ? '' : d > 0 ? '+' : '−';
-      return `<tr><th scope="row">${libelle} <span class="unite">${u}</span></th>
+      const erreur = DEGAGEMENTS.includes(cle) && (va < 0 && !etat.sansReference || vb < 0);
+      return `<tr${erreur ? ' class="erreur"' : ''}><th scope="row">${erreur ? '<span aria-hidden="true">⚠ </span><span class="visuellement-cache">Problème : </span>' : ''}${libelle} <span class="unite">${u}</span></th>
         <td>${fmt(va, u)}</td><td>${fmt(vb, u)}</td>
         <td class="delta">${signe}${fmt(Math.abs(d), u)}</td></tr>`;
     }).join('');
@@ -175,6 +218,7 @@
       </g>
       <g class="fourche">${l(P.couronne, P.axeAvant)}</g>
       <g class="pilotage">${l(P.hautTubeSelle, P.selle)}${l(P.hautDouille, P.centrePotence)}${l(P.centrePotence, P.brideCintre)}${l(P.brideCintre, P.cintre)}</g>
+      <g class="pied">${l(P.BB, P.axePedale)}<line class="chaussure" x1="${P.talon.x}" y1="${-P.talon.y}" x2="${P.boutChaussure.x}" y2="${-P.boutChaussure.y}"/></g>
       <g class="points">${c(P.BB, 6)}${c(P.selle, 6)}${c(P.cintre, 6)}${c(P.axeArriere, 5)}${c(P.axeAvant, 5)}</g>
     </g>`;
   }
@@ -265,7 +309,7 @@
       const h = location.hash.slice(1);
       if (!h) return;
       const d = JSON.parse(decodeURIComponent(escape(atob(h))));
-      if (d.a && d.b) { etat.a = { ...PRESETS.bootzipper, ...d.a }; etat.b = { ...PRESETS.velo32, ...d.b }; etat.sansReference = !!d.sansReference; }
+      if (d.a && d.b) { etat.a = { ...PRESETS.bootzipper, ...d.a }; etat.b = { ...PRESETS.velo32, ...d.b }; etat.sansReference = !!d.sansReference; etat.cycliste = { ...CYCLISTE_DEFAUT, ...d.cycliste }; }
     } catch (e) { /* lien invalide : on garde les valeurs par défaut */ }
   }
 
@@ -300,12 +344,29 @@
         etat.a = { ...PRESETS.bootzipper, ...d.a };
         etat.b = { ...PRESETS.velo32, ...d.b };
         etat.sansReference = !!d.sansReference;
+        etat.cycliste = { ...CYCLISTE_DEFAUT, ...d.cycliste };
         rafraichir(true);
         annoncer('Fichier importé.');
       } catch (err) { annoncer('Fichier invalide.'); }
       e.target.value = '';
     });
   }
+
+  // ---------- Cycliste ----------
+  function brancherCycliste() {
+    $('#pointure').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      if (v >= 30 && v <= 55) { etat.cycliste.pointure = v; rafraichir(false); majPlaceholderChaussure(); }
+    });
+    $('#chaussure').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      etat.cycliste.longueurChaussure = v >= 200 && v <= 400 ? v : null;
+      rafraichir(false);
+    });
+  }
+  const majPlaceholderChaussure = () => {
+    $('#chaussure').placeholder = `auto ≈ ${Math.round(longueurChaussureEstimee(etat.cycliste.pointure))}`;
+  };
 
   // ---------- Dégager la roue arrière (mon projet) ----------
   const REGLAGES = {
@@ -374,9 +435,10 @@
       if (!texte.trim()) return;
       const r = window.Commandes.appliquer(texte, etat);
       if (r.modifie) {
-        historique.push(structuredClone({ a: etat.a, b: etat.b }));
+        historique.push(structuredClone({ a: etat.a, b: etat.b, cycliste: etat.cycliste }));
         etat.a = r.etat.a;
         etat.b = r.etat.b;
+        etat.cycliste = r.etat.cycliste;
         rafraichir(true);
         annuler.disabled = false;
       }
@@ -396,6 +458,7 @@
       if (!precedent) return;
       etat.a = precedent.a;
       etat.b = precedent.b;
+      etat.cycliste = precedent.cycliste;
       rafraichir(true);
       annuler.disabled = historique.length === 0;
       journal.innerHTML = '<li class="ok">Dernière modification annulée.</li>';
@@ -413,8 +476,8 @@
   // ---------- Boucle ----------
   function rafraichir(remplir) {
     if (remplir) remplirFormulaire();
-    const ra = calculer(etat.a);
-    const rb = calculer(etat.b);
+    const ra = calculer(etat.a, etat.cycliste);
+    const rb = calculer(etat.b, etat.cycliste);
     $('#titre-a').textContent = etat.a.nom || 'A';
     $('#titre-b').textContent = etat.b.nom || 'B';
     // La liste affiche le vélo de référence tant que ses cotes n'ont pas été modifiées
@@ -434,5 +497,6 @@
   brancherActions();
   brancherCommandes();
   brancherDegagement();
+  brancherCycliste();
   rafraichir(true);
 })();

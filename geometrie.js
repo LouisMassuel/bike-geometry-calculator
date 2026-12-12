@@ -25,6 +25,8 @@
    * @typedef {Object} Parametres
    * @property {string} nom
    * @property {number} diametreRoue        diamètre extérieur roue + pneu (mm)
+   * @property {number} [jante]             diamètre de jante ISO / BSD (mm) : 559, 584, 622, 686
+   * @property {number} [largeurPneu]       largeur du pneu (mm)
    * @property {number} reach               BB → haut de douille, horizontal (mm)
    * @property {number} stack               BB → haut de douille, vertical (mm)
    * @property {number} angleDirection      angle de douille (°)
@@ -44,6 +46,12 @@
    * @property {number} hauteurSelle        BB → dessus de la selle, le long du tube (mm)
    * @property {number} longueurManivelle   (mm)
    * @property {number} jeuPneuMini         jeu souhaité entre pneu et cadre (mm)
+   */
+
+  /**
+   * @typedef {Object} Cycliste
+   * @property {number} pointure            pointure européenne
+   * @property {number|null} [longueurChaussure]  longueur hors tout de la chaussure (mm), estimée si absente
    */
 
   /** Distance d'un point P à la droite passant par A et B. */
@@ -117,8 +125,9 @@
   /**
    * Calcule tous les points et toutes les cotes dérivées d'une géométrie.
    * @param {Parametres} p
+   * @param {Cycliste} [cycliste]  pour le chevauchement orteils ↔ pneu avant
    */
-  function calculer(p) {
+  function calculer(p, cycliste = CYCLISTE_DEFAUT) {
     const r = p.diametreRoue / 2;
     const ha = rad(p.angleDirection);
     const sa = rad(p.angleSelle);
@@ -177,6 +186,14 @@
     const jeuAvantDiagonal = distancePointDroite(axeAvant, BB, attacheDiagonal) - r;
     const jeuCouronne = axeCouronne - r; // place sous la couronne, mesurée en approximation
     const distanceBBAxeAvant = Math.hypot(axeAvant.x, axeAvant.y);
+    // Pied : manivelle pointée vers l'axe avant (le pire cas quand on braque),
+    // le bout de la chaussure dépasse de l'axe de pédale
+    const chaussure = longueurChaussure(cycliste);
+    const depassementOrteils = DEPASSEMENT_ORTEILS * chaussure;
+    const versAvant = { x: axeAvant.x / distanceBBAxeAvant, y: axeAvant.y / distanceBBAxeAvant };
+    const axePedale = ajoute(BB, versAvant, p.longueurManivelle);
+    const boutChaussure = ajoute(axePedale, versAvant, depassementOrteils);
+    const talon = ajoute(axePedale, versAvant, depassementOrteils - chaussure);
 
     const cotes = {
       rayonRoue: r,
@@ -195,7 +212,9 @@
       stackCintre: cintre.y,
       dropSelleCintre: selle.y - cintre.y,
       distanceSelleCintre: Math.hypot(cintre.x - selle.x, cintre.y - selle.y),
-      chevauchementPied: distanceBBAxeAvant - r - p.longueurManivelle,
+      margeAxePedale: distanceBBAxeAvant - r - p.longueurManivelle,
+      margeOrteils: distanceBBAxeAvant - r - p.longueurManivelle - depassementOrteils,
+      longueurChaussure: chaussure,
       jeuArriereTubeSelle,
       flecheMinimale,
       basesMinimalesTubeDroit,
@@ -205,7 +224,7 @@
 
     const points = {
       BB, hautDouille, basDouille, couronne, axeArriere, axeAvant,
-      hautTubeSelle, tubeSelle, selle, attacheDiagonal, centrePotence, brideCintre, cintre,
+      hautTubeSelle, tubeSelle, selle, attacheDiagonal, axePedale, boutChaussure, talon, centrePotence, brideCintre, cintre,
       solY, rayon: r,
     };
 
@@ -222,11 +241,58 @@
     if (jeuAvantDiagonal < p.jeuPneuMini) {
       alertes.push(`Pneu avant trop près du tube diagonal (${jeuAvantDiagonal.toFixed(0)} mm) : remonte l'attache sur la douille.`);
     }
+    if (cotes.margeOrteils < 0) {
+      const source = cycliste.longueurChaussure ? `chaussure de ${Math.round(chaussure)} mm` : `pointure ${cycliste.pointure}, chaussure estimée à ${Math.round(chaussure)} mm`;
+      alertes.push(`Chevauchement orteils ↔ pneu avant de ${Math.ceil(-cotes.margeOrteils)} mm (${source}) : en braquant, le pied touche la roue. Allonge le front-center (reach, angle de direction plus couché, offset) ou raccourcis les manivelles.`);
+    }
     if (cotes.gardePedale < 0) {
       alertes.push('La pédale touche le sol.');
     }
 
     return { cotes, points, alertes };
+  }
+
+  /*
+   * Pied. La cale est sous l'avant-pied : le bout de la chaussure dépasse
+   * d'environ 34 % de sa longueur devant l'axe de pédale (≈ 100 mm en 43).
+   * Longueur de chaussure estimée : pointure × 2/3 cm (point de Paris) + 10 mm.
+   */
+  const DEPASSEMENT_ORTEILS = 0.34;
+  const CYCLISTE_DEFAUT = { pointure: 43, longueurChaussure: null };
+
+  function longueurChaussureEstimee(pointure) {
+    return (pointure * 20) / 3 + 10;
+  }
+
+  function longueurChaussure(c) {
+    return c.longueurChaussure > 0 ? c.longueurChaussure : longueurChaussureEstimee(c.pointure);
+  }
+
+  /** Jantes VTT : diamètre ISO (BSD) en mm. */
+  const JANTES = [
+    { nom: '26"', bsd: 559 },
+    { nom: '27.5" / 650b', bsd: 584 },
+    { nom: '29" / 700c', bsd: 622 },
+    { nom: '32"', bsd: 686 },
+  ];
+
+  /**
+   * Lit une largeur de pneu en mm (« 60 », « 60 mm ») ou en pouces VTT
+   * (« 2.4 », « 2,4" », « 2.4 in »). Sous 10, c'est des pouces. Renvoie des mm, ou NaN.
+   */
+  function lireLargeurPneu(texte) {
+    const t = String(texte).toLowerCase().replace(',', '.').replace(/\s+/g, '');
+    const m = t.match(/^(\d+(?:\.\d+)?)(mm|"|″|in|pouces?)?$/);
+    if (!m) return NaN;
+    const n = parseFloat(m[1]);
+    const enPouces = m[2] === '"' || m[2] === '″' || m[2] === 'in' || (m[2] || '').startsWith('pouce') || (!m[2] && n < 10);
+    const mm = enPouces ? n * 25.4 : n;
+    return mm >= 20 && mm <= 130 ? mm : NaN;
+  }
+
+  /** Diamètre extérieur estimé à partir du BSD et de la largeur du pneu, en mm. */
+  function diametreExterieurMm(bsd, largeurMm) {
+    return diametreExterieur(bsd, largeurMm / 25.4);
   }
 
   /** Estimation du diamètre extérieur à partir du BSD (mm) et de la largeur du pneu (pouces). */
@@ -254,7 +320,7 @@
       groupe: 'On-One Bootzipper 650b',
       source: 'bikeinsights.com (données On-One, 2020)',
       nom: 'On-One Bootzipper 650b M',
-      diametreRoue: 690.7,
+      diametreRoue: 690.7, jante: 584, largeurPneu: 53.3,
       reach: 440, stack: 570,
       angleDirection: 70, angleSelle: 74.5,
       longueurDouille: 150, cuvetteBasse: 0,
@@ -268,7 +334,7 @@
     velo32: {
       groupe: GROUPE_PROJETS,
       nom: '32" titane — départ',
-      diametreRoue: Math.round(diametreExterieur(686, 2.4)),
+      diametreRoue: Math.round(diametreExterieur(686, 2.4)), jante: 686, largeurPneu: 61,
       reach: 440, stack: 600,
       angleDirection: 70, angleSelle: 74.5,
       longueurDouille: 100, cuvetteBasse: 0,
@@ -295,7 +361,7 @@
       groupe: 'Specialized Chisel 29"',
       source: 'specialized.com, bikeinsights.com',
       nom: `Specialized Chisel ${taille} (29")`,
-      diametreRoue: 738,
+      diametreRoue: 738, jante: 622, largeurPneu: 59.7,
       angleDirection: 68, angleSelle: 74,
       cuvetteBasse: 0, flecheCintrage: 0,
       offsetFourche: 44,
@@ -307,7 +373,9 @@
     };
   }
 
-  const api = { GROUPE_PROJETS, calculer, jeuPneuTubeSelle, diametreExterieur, distancePointDroite, ROUES, PRESETS };
+  const api = {
+    GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, calculer, jeuPneuTubeSelle,
+    lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Geometrie = api;

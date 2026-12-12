@@ -116,6 +116,23 @@
       return { ok: true, texte: `${m[1].toUpperCase()} · modèle ${trouve[1].nom} chargé` };
     }
 
+    // Cycliste : « pointure 44 », « chaussure 305 », « chaussure auto »
+    m = t.match(/^pointure\s+(\d+(?:\.\d+)?)$/);
+    if (m) {
+      const v = parseFloat(m[1]);
+      if (v < 30 || v > 55) return { ok: false, texte: 'Pointure hors limites (30 à 55).' };
+      const avant = etat.cycliste.pointure;
+      etat.cycliste.pointure = v;
+      return { ok: true, texte: `Pointure : ${fmt(avant)} → ${fmt(v)}` };
+    }
+    m = t.match(/^(?:longueur (?:de )?)?chaussures?\s+(auto|\d+(?:\.\d+)?)\s*(?:mm)?$/);
+    if (m) {
+      const v = m[1] === 'auto' ? null : parseFloat(m[1]);
+      if (v !== null && (v < 200 || v > 400)) return { ok: false, texte: 'Longueur de chaussure hors limites (200 à 400 mm).' };
+      etat.cycliste.longueurChaussure = v;
+      return { ok: true, texte: `Longueur de chaussure → ${v === null ? 'estimée d\'après la pointure' : v + ' mm'}` };
+    }
+
     const { cibles, reste } = lireCible(t);
     const nomCible = cibles.length === 2 ? 'A et B' : cibles[0].toUpperCase();
 
@@ -125,13 +142,40 @@
       const bsd = TAILLES_ROUE[m[1]];
       if (!bsd) return { ok: false, texte: `Taille de roue inconnue « ${m[1]} » (connues : 26, 27.5, 29, 32).` };
       const d = Math.round(Geo.diametreExterieur(bsd, parseFloat(m[2])));
-      for (const g of cibles) etat[g].diametreRoue = d;
+      for (const g of cibles) Object.assign(etat[g], { diametreRoue: d, jante: bsd, largeurPneu: +(parseFloat(m[2]) * 25.4).toFixed(1) });
       return { ok: true, texte: `${nomCible} · roue ${m[1]} × ${m[2]} → ${d} mm` };
     }
     m = reste.match(/^(?:roues?|pneus?)\s+(?:de\s+|en\s+)?(\d{3,4}(?:\.\d+)?)$/);
     if (m) {
       for (const g of cibles) etat[g].diametreRoue = parseFloat(m[1]);
       return { ok: true, texte: `${nomCible} · diamètre de roue → ${m[1]} mm` };
+    }
+
+    // Jante : « B jante 29 »
+    m = reste.match(/^jantes?\s+(?:de\s+|en\s+)?([\d.]+b?c?)$/);
+    if (m) {
+      const bsd = TAILLES_ROUE[m[1]];
+      if (!bsd) return { ok: false, texte: `Jante inconnue « ${m[1]} » (connues : 26, 27.5, 29, 32).` };
+      const morceaux = [];
+      for (const g of cibles) {
+        etat[g].jante = bsd;
+        if (etat[g].largeurPneu) etat[g].diametreRoue = Math.round(Geo.diametreExterieurMm(bsd, etat[g].largeurPneu));
+        morceaux.push(`${g.toUpperCase()} ${etat[g].diametreRoue} mm`);
+      }
+      return { ok: true, texte: `Jante ${m[1]}" → diamètre ${morceaux.join(', ')}` };
+    }
+    // Largeur de pneu : « B pneu 2.6 », « pneu 65 mm »
+    m = reste.match(/^(?:largeur (?:de |du )?)?pneus?\s+(?:de\s+|en\s+)?(\d+(?:\.\d+)?\s*(?:mm|"|in|pouces?)?)$/);
+    if (m && !/^\d{3,4}(\.\d+)?$/.test(m[1].trim())) {
+      const mm = Geo.lireLargeurPneu(m[1]);
+      if (!Number.isFinite(mm)) return { ok: false, texte: `Largeur de pneu invalide « ${m[1]} » (ex. : 2.4 ou 61 mm).` };
+      const morceaux = [];
+      for (const g of cibles) {
+        etat[g].largeurPneu = +mm.toFixed(1);
+        if (etat[g].jante) etat[g].diametreRoue = Math.round(Geo.diametreExterieurMm(etat[g].jante, mm));
+        morceaux.push(`${g.toUpperCase()} ${etat[g].diametreRoue} mm`);
+      }
+      return { ok: true, texte: `Pneu ${+mm.toFixed(1)} mm (${(mm / 25.4).toFixed(2)}″) → diamètre ${morceaux.join(', ')}` };
     }
 
     // Cas général : [verbe] [mots vides] champ [mots vides] [=] [signe] nombre
@@ -177,7 +221,7 @@
    * @returns {{ etat: Object, comptesRendus: {ok:boolean, texte:string}[], modifie: boolean }}
    */
   function appliquer(texte, etat) {
-    const copie = { a: { ...etat.a }, b: { ...etat.b } };
+    const copie = { a: { ...etat.a }, b: { ...etat.b }, cycliste: { ...(etat.cycliste || Geo.CYCLISTE_DEFAUT) } };
     const comptesRendus = [];
     for (const ligne of texte.split(/\n|;/)) {
       const r = executerLigne(ligne, copie);
@@ -193,6 +237,8 @@
     'B roue 32x2.4',
     'angle potence = -6',
     'copier A dans B',
+    'B pneu 2.6',
+    'pointure 44',
   ];
 
   const api = { appliquer, normaliser, CHAMPS, EXEMPLES };

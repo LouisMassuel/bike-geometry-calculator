@@ -54,7 +54,7 @@ test('commande inconnue : rien ne change et message clair', () => {
   const r = appliquer('B couleur rouge', e);
   assert.equal(r.modifie, false);
   assert.equal(r.comptesRendus[0].ok, false);
-  assert.deepEqual(r.etat, e);
+  assert.deepEqual({ a: r.etat.a, b: r.etat.b }, { a: e.a, b: e.b });
 });
 
 test("l'état reçu n'est jamais modifié", () => {
@@ -71,4 +71,16 @@ test('charger un vélo de référence par son nom', () => {
 test('courbure du tube de selle', () => {
   const { etat } = appliquer('B courbure 35', depart());
   assert.equal(etat.b.flecheCintrage, 35);
+});
+
+test('pointure, chaussure, pneu et jante', () => {
+  let { etat } = appliquer('pointure 45\nchaussure 310', depart());
+  assert.equal(etat.cycliste.pointure, 45);
+  assert.equal(etat.cycliste.longueurChaussure, 310);
+  ({ etat } = appliquer('B pneu 2.6\nA jante 29', depart()));
+  assert.ok(Math.abs(etat.b.largeurPneu - 66) < 0.1);
+  assert.ok(etat.b.diametreRoue > PRESETS.velo32.diametreRoue);
+  assert.equal(etat.a.jante, 622);
+  ({ etat } = appliquer('chaussure auto', { ...depart(), cycliste: { pointure: 43, longueurChaussure: 300 } }));
+  assert.equal(etat.cycliste.longueurChaussure, null);
 });
