@@ -117,3 +117,23 @@ button:hover { border-color: var(--texte-doux); }
 #statut { color: var(--texte-doux); }
 
 .notes { margin-bottom: 3rem; }
+
+/* Commandes */
+.commandes label { font-weight: 600; display: block; }
+.aide { color: var(--texte-doux); margin: .25rem 0 .5rem; font-size: .95rem; }
+kbd { font: inherit; font-size: .85em; border: 1px solid var(--bordure); border-radius: 4px; padding: 0 .3rem; background: var(--surface); }
+#champ-commandes {
+  width: 100%; font: 1rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  color: var(--texte); background: var(--fond);
+  border: 1px solid var(--bordure); border-radius: var(--rayon); padding: .6rem .75rem; resize: vertical;
+}
+.commandes .actions { margin-top: .5rem; }
+button.principal { background: var(--couleur-a); border-color: var(--couleur-a); color: var(--fond); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.exemples-titre { margin: .75rem 0 .25rem; color: var(--texte-doux); font-size: .9rem; }
+.exemples { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.exemple { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85rem; padding: .15rem .5rem; }
+.journal { list-style: none; padding: 0; margin: .75rem 0 0; }
+.journal li { padding: .3rem .6rem; border-radius: 6px; margin-bottom: .25rem; font-variant-numeric: tabular-nums; }
+.journal .ok { background: var(--surface); }
+.journal .erreur { background: var(--alerte-fond); color: var(--alerte-texte); }

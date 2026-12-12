@@ -24,6 +24,27 @@
       <div id="alertes" role="status" aria-live="polite"></div>
     </section>
 
+    <section class="commandes" aria-labelledby="h-commandes">
+      <h2 id="h-commandes">Commandes</h2>
+      <form id="form-commandes">
+        <label for="champ-commandes">Écris ce que tu veux changer, une commande par ligne</label>
+        <p id="aide-commandes" class="aide">
+          Commence par A ou B pour viser une seule géométrie, sinon les deux sont modifiées.
+          Un signe + ou − rend la valeur relative ; « = » la force en absolu.
+          <kbd>Ctrl</kbd> + <kbd>Entrée</kbd> pour appliquer.
+        </p>
+        <textarea id="champ-commandes" rows="3" spellcheck="false" aria-describedby="aide-commandes"
+          placeholder="B angle de direction 66&#10;B bases -10"></textarea>
+        <div class="actions">
+          <button type="submit" class="principal">Appliquer</button>
+          <button type="button" id="btn-annuler" disabled>Annuler la dernière modification</button>
+        </div>
+        <p class="exemples-titre">Exemples (clique pour ajouter) :</p>
+        <ul id="exemples" class="exemples"></ul>
+      </form>
+      <ul id="journal" class="journal" role="status" aria-live="polite"></ul>
+    </section>
+
     <div class="colonnes">
       <section aria-labelledby="h-saisie">
         <h2 id="h-saisie">Cotes</h2>
@@ -86,6 +107,7 @@
   </main>
 
   <script src="geometrie.js"></script>
+  <script src="commandes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

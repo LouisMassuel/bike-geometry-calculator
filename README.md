@@ -26,6 +26,23 @@ Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 - copier un lien qui contient les deux géométries
 - exporter et importer les géométries en JSON
 
+## Commandes texte
+
+Au lieu de modifier les champs un par un, tu peux écrire ce que tu veux changer dans la zone « Commandes », une commande par ligne, puis appuyer sur **Appliquer** ou <kbd>Ctrl</kbd> + <kbd>Entrée</kbd>.
+
+| Commande | Effet |
+|---|---|
+| `B angle de direction 66` | met l'angle de direction de B à 66° |
+| `B bases -10` | raccourcit les bases de B de 10 mm (un signe + ou − rend la valeur relative) |
+| `stack 600` | sans A ni B, modifie les deux géométries |
+| `raccourcis la potence de 10` | les verbes augmente, allonge, monte, raccourcis, réduis, baisse… marchent aussi |
+| `angle potence = -6` | « = » force une valeur absolue, même négative |
+| `B roue 32x2.4` | remplit le diamètre de roue estimé (26, 27.5, 29, 32) |
+| `B roue 830` | diamètre de roue en mm |
+| `copier A dans B`, `échanger`, `charger B 32`, `B nom Mon vélo` | actions sur les géométries |
+
+Les lignes non comprises restent dans le champ pour être corrigées, et **Annuler la dernière modification** revient en arrière. Les cotes se reconnaissent par leur nom ou un raccourci (`ha`, `sa`, `cs`, `drop`, `offset`, `entretoises`, `rise`…) : la liste complète est dans `commandes.js`.
+
 ## Tests
 
 Avec Node 18 ou plus récent :
@@ -44,7 +61,8 @@ Dans le dépôt GitHub : **Settings → Pages → Build and deployment**, source
 index.html        page et formulaire
 style.css         styles et design tokens (thème clair et sombre)
 geometrie.js      moteur de calcul, sans dépendance au navigateur
-app.js            interface : formulaire, schéma SVG, partage
+commandes.js      interprète des commandes texte
+app.js            interface : formulaire, commandes, schéma SVG, partage
 tests/            tests du moteur (node --test)
 ```
 

@@ -244,6 +244,55 @@
     });
   }
 
+  // ---------- Commandes texte ----------
+  const historique = [];
+
+  function brancherCommandes() {
+    const champ = $('#champ-commandes');
+    const journal = $('#journal');
+    const annuler = $('#btn-annuler');
+
+    $('#exemples').innerHTML = window.Commandes.EXEMPLES
+      .map((ex) => `<li><button type="button" class="exemple">${ex}</button></li>`).join('');
+    $('#exemples').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('exemple')) return;
+      champ.value = (champ.value.trim() ? champ.value.trimEnd() + '\n' : '') + e.target.textContent;
+      champ.focus();
+    });
+
+    const executer = () => {
+      const texte = champ.value;
+      if (!texte.trim()) return;
+      const r = window.Commandes.appliquer(texte, etat);
+      if (r.modifie) {
+        historique.push(structuredClone(etat));
+        etat.a = r.etat.a;
+        etat.b = r.etat.b;
+        rafraichir(true);
+        annuler.disabled = false;
+      }
+      journal.innerHTML = r.comptesRendus.map((c) =>
+        `<li class="${c.ok ? 'ok' : 'erreur'}"><span aria-hidden="true">${c.ok ? '✓' : '✗'}</span>
+          <span class="visuellement-cache">${c.ok ? 'Appliqué :' : 'Non compris :'}</span> ${echapper(c.texte)}</li>`).join('');
+      // On garde dans le champ seulement les lignes non comprises, pour les corriger
+      champ.value = r.comptesRendus.filter((c) => !c.ok).map((c) => c.ligne).join('\n');
+    };
+
+    $('#form-commandes').addEventListener('submit', (e) => { e.preventDefault(); executer(); });
+    champ.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); executer(); }
+    });
+    annuler.addEventListener('click', () => {
+      const precedent = historique.pop();
+      if (!precedent) return;
+      etat.a = precedent.a;
+      etat.b = precedent.b;
+      rafraichir(true);
+      annuler.disabled = historique.length === 0;
+      journal.innerHTML = '<li class="ok">Dernière modification annulée.</li>';
+    });
+  }
+
   // ---------- Boucle ----------
   function rafraichir(remplir) {
     if (remplir) remplirFormulaire();
@@ -261,5 +310,6 @@
   lireLien();
   construireFormulaire();
   brancherActions();
+  brancherCommandes();
   rafraichir(true);
 })();
