@@ -184,3 +184,6 @@ button:disabled { opacity: .5; cursor: default; }
 .bilan { margin: 1.25rem 0 0; padding: .6rem .9rem; border-radius: var(--rayon); }
 .bilan-ok { background: var(--surface); }
 .bilan-ko { background: var(--alerte-fond); color: var(--alerte-texte); }
+
+.titre-schema { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.titre-schema h2 { margin-bottom: .5rem; }

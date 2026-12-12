@@ -203,6 +203,59 @@
       </svg>`;
   }
 
+  // ---------- Export PNG du schéma ----------
+  // Copie le SVG affiché en reportant les styles calculés (couleurs, épaisseurs, pointillés)
+  // en attributs, pour qu'il se dessine pareil hors de la page, puis le passe dans un canvas.
+  const LARGEUR_PNG = 2400;
+
+  async function exporterPng() {
+    const svg = $('#schema svg');
+    const box = svg.getBoundingClientRect();
+    const k = LARGEUR_PNG / box.width;
+    const hauteur = Math.round(box.height * k);
+    const marge = Math.round(LARGEUR_PNG * 0.03);
+
+    const clone = svg.cloneNode(true);
+    const sources = svg.querySelectorAll('*');
+    clone.querySelectorAll('*').forEach((el, i) => {
+      const cs = getComputedStyle(sources[i]);
+      for (const prop of ['stroke', 'fill', 'stroke-linecap', 'stroke-linejoin']) el.setAttribute(prop, cs.getPropertyValue(prop));
+      const sw = parseFloat(cs.strokeWidth);
+      if (sw) el.setAttribute('stroke-width', sw * k);
+      const da = cs.strokeDasharray;
+      if (da && da !== 'none') el.setAttribute('stroke-dasharray', da.split(/[\s,]+/).map((v) => parseFloat(v) * k).join(' '));
+      el.setAttribute('vector-effect', 'non-scaling-stroke');
+      el.removeAttribute('class');
+    });
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', LARGEUR_PNG);
+    clone.setAttribute('height', hauteur);
+
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+    await img.decode();
+
+    const canvas = document.createElement('canvas');
+    canvas.width = LARGEUR_PNG + 2 * marge;
+    canvas.height = hauteur + 2 * marge;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = getComputedStyle(document.body).backgroundColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, marge, marge, LARGEUR_PNG, hauteur);
+
+    const nom = etat.sansReference ? etat.b.nom : `${etat.a.nom} vs ${etat.b.nom}`;
+    const fichier = 'geometrie-' + nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.png';
+    canvas.toBlob((blob) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fichier;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      annoncer('PNG exporté.');
+    }, 'image/png');
+  }
+
   // ---------- Partage, export, import ----------
   function encoder() {
     return btoa(unescape(encodeURIComponent(JSON.stringify(etat))));
@@ -236,6 +289,7 @@
       a.click();
       URL.revokeObjectURL(a.href);
     });
+    $('#btn-png').addEventListener('click', () => exporterPng().catch(() => annoncer('Export PNG impossible.')));
     $('#btn-importer').addEventListener('click', () => $('#fichier').click());
     $('#fichier').addEventListener('change', async (e) => {
       const f = e.target.files[0];

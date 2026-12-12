@@ -23,6 +23,7 @@ Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 
 - choisir en haut de page la **référence** (On-One Bootzipper 650b M, Specialized Chisel 29" de XS à XL) et **mon projet** (point de départ 32"). Chaque liste repasse sur « Personnalisé » dès qu'une cote est modifiée.
 - choisir une taille de roue (27.5, 29, 32") pour remplir le diamètre
+- exporter le schéma en PNG haute résolution (2544 px de large) avec le bouton « Exporter en PNG », par exemple pour le donner à un générateur d'images
 - copier un lien qui contient les deux géométries
 - exporter et importer les géométries en JSON
 
