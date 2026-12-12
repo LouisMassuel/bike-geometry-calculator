@@ -46,6 +46,8 @@
    * @property {number} hauteurSelle        BB → dessus de la selle, le long du tube (mm)
    * @property {number} longueurManivelle   (mm)
    * @property {number} jeuPneuMini         jeu souhaité entre pneu et cadre (mm)
+   * @property {string} [fourche]           clé d'une fourche du commerce (FOURCHES), vide = sur mesure
+   * @property {'douille'|'stack'} [adaptationFourche]  ce qui s'adapte pour monter cette fourche
    */
 
   /**
@@ -229,7 +231,17 @@
     };
 
     const alertes = [];
-    if (jeuCouronne < p.jeuPneuMini) {
+    const fourche = FOURCHES[p.fourche];
+    if (fourche) {
+      const rayonMax = diametreExterieurMm(fourche.jante, fourche.pneuMax) / 2;
+      cotes.margeRoueFourche = rayonMax - r;
+      if (r > rayonMax + 0.5) {
+        alertes.push(`Roue trop grande pour la fourche ${fourche.nom} : ${Math.round(2 * r)} mm de diamètre, alors qu'elle accepte au plus un ${fourche.pneuMaxNom} (≈ ${Math.round(2 * rayonMax)} mm). Le pneu ne passera pas sous la couronne.`);
+      }
+      if (p.longueurDouille < DOUILLE_MINI) {
+        alertes.push(`Douille de ${Math.round(p.longueurDouille)} mm : trop courte pour un pivot conique (≥ ${DOUILLE_MINI} mm conseillé). Monte le stack, ou laisse la fourche adapter le stack plutôt que la douille.`);
+      }
+    } else if (jeuCouronne < p.jeuPneuMini) {
       alertes.push(`Axe-couronne calculé (${axeCouronne.toFixed(0)} mm) trop court pour la roue : il manque ${(p.jeuPneuMini - jeuCouronne).toFixed(0)} mm sous la couronne. Monte le stack ou raccourcis la douille.`);
     }
     if (jeuArriereTubeSelle < p.jeuPneuMini) {
@@ -308,7 +320,57 @@
     { nom: '32 × 2.4', bsd: 686, largeur: 2.4 },
   ];
 
-  const GROUPE_PROJETS = 'Mes projets';
+/*
+   * Fourches du commerce. L'axe-couronne et l'offset sont imposés par la fourche :
+   * pour la monter, on adapte soit la longueur de douille (stack et reach gardés),
+   * soit le stack (douille gardée).
+   */
+  const DOUILLE_MINI = 90; // mm, en dessous c'est très court pour un pivot conique 1,5"
+  const FOURCHES = {
+    'enve-mountain-boost': {
+      nom: 'ENVE Mountain Fork Boost',
+      details: 'Carbone rigide, 15 × 110 mm, pivot conique, corrigée 120 mm',
+      axeCouronne: { 44: 490, 52: 492 },
+      jante: 622, pneuMax: 76.2, pneuMaxNom: '29 × 3.0"',
+      source: 'enve.com, otsocycles.com, worldwidecyclery.com',
+    },
+    'enve-mountain': {
+      nom: 'ENVE Mountain Fork (non Boost)',
+      details: 'Carbone rigide, 15 × 100 mm, pivot conique, ancienne version',
+      axeCouronne: { 44: 470, 52: 472 },
+      jante: 622, pneuMax: 76.2, pneuMaxNom: '29 × 3.0"',
+      source: 'theproscloset.com, bikerumor.com',
+    },
+  };
+
+  /** Offset disponible le plus proche de celui demandé. */
+  function offsetFourcheDisponible(fourche, offset) {
+    return Object.keys(fourche.axeCouronne).map(Number)
+      .reduce((a, b) => (Math.abs(b - offset) < Math.abs(a - offset) ? b : a));
+  }
+
+  /**
+   * Renvoie les paramètres adaptés pour monter la fourche `p.fourche` :
+   * offset imposé, puis douille ou stack recalculés pour que le vélo reste à plat.
+   * Sans fourche du commerce, renvoie `p` tel quel.
+   */
+  function ajusterPourFourche(p) {
+    const fourche = FOURCHES[p.fourche];
+    if (!fourche) return p;
+    const ha = rad(p.angleDirection);
+    const offset = offsetFourcheDisponible(fourche, p.offsetFourche);
+    const a2c = fourche.axeCouronne[offset];
+    const surAxe = Math.sqrt(a2c ** 2 - offset ** 2);
+    if (p.adaptationFourche === 'stack') {
+      const t = p.longueurDouille + p.cuvetteBasse + surAxe;
+      const stack = t * Math.sin(ha) - offset * Math.cos(ha) + p.dropBoitier;
+      return { ...p, offsetFourche: offset, stack: +stack.toFixed(1) };
+    }
+    const t = (p.stack + offset * Math.cos(ha) - p.dropBoitier) / Math.sin(ha);
+    return { ...p, offsetFourche: offset, longueurDouille: +(t - p.cuvetteBasse - surAxe).toFixed(1) };
+  }
+
+    const GROUPE_PROJETS = 'Mes projets';
 
   /*
    * Vélos de référence. Chaque entrée a un `groupe` (le modèle) pour la liste déroulante.
@@ -374,6 +436,7 @@
   }
 
   const api = {
+    FOURCHES, ajusterPourFourche, DOUILLE_MINI,
     GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, calculer, jeuPneuTubeSelle,
     lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 

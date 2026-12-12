@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const {
-    calculer, PRESETS, GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES,
+    calculer, PRESETS, GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, FOURCHES, ajusterPourFourche, DOUILLE_MINI,
     lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee,
   } = window.Geometrie;
 
@@ -126,6 +126,8 @@
       const v = parseFloat(el.value);
       if (Number.isFinite(v)) {
         etat[el.dataset.geo][el.dataset.cle] = v;
+        const avant = etat[el.dataset.geo].avantFourche;
+        if (avant && el.dataset.cle in avant && !el.readOnly) avant[el.dataset.cle] = v;
         rafraichir(false);
       }
     });
@@ -352,6 +354,91 @@
     });
   }
 
+  // ---------- Fourche (mon projet) ----------
+  const CHAMPS_FOURCHE = { douille: 'longueurDouille', stack: 'stack' };
+
+  function brancherFourche() {
+    const modele = $('#fourche-modele');
+    modele.innerHTML = '<option value="">Sur mesure (axe-couronne calculé)</option>' +
+      Object.entries(FOURCHES).map(([k, f]) => `<option value="${k}">${echapper(f.nom)}</option>`).join('');
+    modele.addEventListener('change', () => {
+      const avait = FOURCHES[etat.b.fourche];
+      // On mémorise les cotes d'avant la fourche pour pouvoir les rendre
+      if (!avait && modele.value) {
+        etat.b.avantFourche = { stack: etat.b.stack, longueurDouille: etat.b.longueurDouille, offsetFourche: etat.b.offsetFourche };
+      }
+      if (!modele.value && etat.b.avantFourche) {
+        Object.assign(etat.b, etat.b.avantFourche);
+        delete etat.b.avantFourche;
+      }
+      etat.b.fourche = modele.value || undefined;
+      etat.b.adaptationFourche ||= 'douille';
+      rafraichir(true);
+    });
+    $('#fourche-offset').addEventListener('change', (e) => {
+      etat.b.offsetFourche = +e.target.value;
+      rafraichir(true);
+    });
+    document.querySelectorAll('input[name="adaptation"]').forEach((r) => r.addEventListener('change', () => {
+      etat.b.adaptationFourche = r.value;
+      // La cote gardée reprend sa valeur d'avant la fourche
+      const garde = r.value === 'stack' ? 'longueurDouille' : 'stack';
+      if (etat.b.avantFourche) etat.b[garde] = etat.b.avantFourche[garde];
+      rafraichir(true);
+    }));
+  }
+
+  /** Applique la fourche choisie à mon projet et met à jour les champs qu'elle impose. */
+  function appliquerFourche() {
+    if (FOURCHES[etat.b.fourche]) Object.assign(etat.b, ajusterPourFourche(etat.b));
+    const f = FOURCHES[etat.b.fourche];
+    const imposes = f ? ['offsetFourche', CHAMPS_FOURCHE[etat.b.adaptationFourche || 'douille']] : [];
+    for (const cle of ['offsetFourche', 'longueurDouille', 'stack']) {
+      const el = document.querySelector(`#saisie input[data-geo="b"][data-cle="${cle}"]`);
+      const impose = imposes.includes(cle);
+      el.readOnly = impose;
+      el.classList.toggle('impose', impose);
+      el.title = impose ? `Imposé par la fourche ${f.nom}` : '';
+      if (impose && document.activeElement !== el) el.value = +etat.b[cle].toFixed(1);
+    }
+  }
+
+  function afficherFourche(rb) {
+    const f = FOURCHES[etat.b.fourche];
+    $('#fourche-modele').value = f ? etat.b.fourche : '';
+    $('#bloc-offset').hidden = !f;
+    $('#bloc-adaptation').hidden = !f;
+    const c = rb.cotes;
+    if (!f) {
+      $('#fiche-fourche').innerHTML = `<div><dt>Axe-couronne nécessaire</dt><dd>${c.axeCouronne.toFixed(0)} mm</dd></div>` +
+        `<div><dt>Offset</dt><dd>${etat.b.offsetFourche} mm</dd></div><div><dt>Trail</dt><dd>${c.trail.toFixed(0)} mm</dd></div>`;
+      $('#bilan-fourche').className = 'bilan';
+      $('#bilan-fourche').textContent = 'Fourche sur mesure : son axe-couronne est calculé pour que le vélo soit à plat. Choisis un modèle pour monter une fourche existante.';
+      return;
+    }
+    $('#fourche-offset').innerHTML = Object.keys(f.axeCouronne)
+      .map((o) => `<option value="${o}">${o} mm (axe-couronne ${f.axeCouronne[o]} mm)</option>`).join('');
+    $('#fourche-offset').value = String(etat.b.offsetFourche);
+    document.querySelector(`input[name="adaptation"][value="${etat.b.adaptationFourche || 'douille'}"]`).checked = true;
+    const marge = c.margeRoueFourche;
+    $('#fiche-fourche').innerHTML = [
+      ['Fourche', `${echapper(f.nom)} — ${echapper(f.details)}`],
+      ['Axe-couronne', `${f.axeCouronne[etat.b.offsetFourche]} mm`],
+      ['Pneu maximal', f.pneuMaxNom],
+      ['Trail obtenu', `${c.trail.toFixed(0)} mm`],
+      ['Longueur de douille', `${etat.b.longueurDouille.toFixed(0)} mm${etat.b.adaptationFourche !== 'stack' ? ' (adaptée)' : ''}`],
+      ['Stack', `${etat.b.stack.toFixed(0)} mm${etat.b.adaptationFourche === 'stack' ? ' (adapté)' : ''}`],
+      ['Source', echapper(f.source)],
+    ].map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+    const problemes = [];
+    if (marge < -0.5) problemes.push(`la roue (${Math.round(2 * c.rayonRoue)} mm) est trop grande de ${Math.round(-2 * marge)} mm en diamètre pour cette fourche, prévue au plus pour un ${f.pneuMaxNom}`);
+    if (etat.b.longueurDouille < DOUILLE_MINI) problemes.push(`la douille de ${etat.b.longueurDouille.toFixed(0)} mm est trop courte (≥ ${DOUILLE_MINI} mm conseillé)`);
+    $('#bilan-fourche').className = `bilan ${problemes.length ? 'bilan-ko' : 'bilan-ok'}`;
+    $('#bilan-fourche').innerHTML = problemes.length
+      ? `<span aria-hidden="true">✗</span> Ça ne monte pas tel quel : ${problemes.join(' ; ')}.`
+      : `<span aria-hidden="true">✓</span> La fourche se monte : roue dans la limite du fabricant, géométrie adaptée.`;
+  }
+
   // ---------- Cycliste ----------
   function brancherCycliste() {
     $('#pointure').addEventListener('input', (e) => {
@@ -476,6 +563,7 @@
   // ---------- Boucle ----------
   function rafraichir(remplir) {
     if (remplir) remplirFormulaire();
+    appliquerFourche();
     const ra = calculer(etat.a, etat.cycliste);
     const rb = calculer(etat.b, etat.cycliste);
     $('#titre-a').textContent = etat.a.nom || 'A';
@@ -488,6 +576,7 @@
     document.querySelectorAll('.nom-b').forEach((e) => { e.textContent = etat.b.nom || 'B'; });
     afficherResultats(ra, rb);
     afficherDegagement(rb);
+    afficherFourche(rb);
     afficherSchema(ra, rb);
     history.replaceState(null, '', `#${encoder()}`);
   }
@@ -498,5 +587,6 @@
   brancherCommandes();
   brancherDegagement();
   brancherCycliste();
+  brancherFourche();
   rafraichir(true);
 })();

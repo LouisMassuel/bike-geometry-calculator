@@ -42,6 +42,16 @@ Au-dessus du tableau, trois réglages agissent sur « Mon projet » :
 
 Le bilan dessous donne le jeu entre le pneu et le tube, et, si la roue touche, la courbure minimale ou les bases minimales avec un tube droit pour obtenir le jeu souhaité.
 
+## La fourche
+
+En bas de page, la section « La fourche » agit sur « Mon projet » :
+
+- **Sur mesure** (par défaut) : l'axe-couronne est calculé pour que le vélo soit à plat.
+- **Fourche du commerce** : l'axe-couronne et l'offset viennent de la fiche du fabricant. Pour la monter, on choisit ce qui s'adapte : la **longueur de douille** (stack et reach gardés) ou le **stack** (douille gardée). Les champs imposés passent en lecture seule dans le tableau ; revenir à « Sur mesure » rend les valeurs d'avant.
+- Le bilan vérifie que la roue ne dépasse pas le plus gros pneu accepté par la fourche et que la douille reste assez longue (≥ 90 mm pour un pivot conique).
+
+Fourches disponibles : ENVE Mountain Fork Boost (axe-couronne 490 mm en offset 44, 492 mm en 52, pneu max 29 × 3.0") et ENVE Mountain Fork non Boost (470 / 472 mm). Pour en ajouter une, complète l'objet `FOURCHES` de `geometrie.js`.
+
 ## Commandes texte
 
 Au lieu de modifier les champs un par un, tu peux écrire ce que tu veux changer dans la zone « Commandes », une commande par ligne, puis appuyer sur **Appliquer** ou <kbd>Ctrl</kbd> + <kbd>Entrée</kbd>.

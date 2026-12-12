@@ -207,3 +207,14 @@ button:disabled { opacity: .5; cursor: default; }
 /* Pied sur le schéma */
 #schema .pied line { stroke-width: 2; stroke-linecap: round; }
 #schema .pied .chaussure { stroke-width: 7; stroke-opacity: .55; }
+
+/* Fourche */
+.fourche .reglage label, .fourche legend { font-weight: 600; display: block; margin-bottom: .35rem; }
+.fourche select { font-size: 1.05rem; padding: .45rem .5rem; min-width: 16rem; }
+.fourche fieldset { border: 0; padding: 0; margin: 0; }
+.fourche .radio { font-weight: 400; display: flex; gap: .4rem; align-items: baseline; margin-bottom: .25rem; }
+.fiche { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem 1.5rem; margin: 1.25rem 0 0; }
+.fiche div { border-left: 3px solid var(--bordure); padding-left: .6rem; }
+.fiche dt { font-size: .85rem; color: var(--texte-doux); }
+.fiche dd { margin: 0; font-weight: 600; }
+input.impose { background: var(--surface); color: var(--texte-doux); border-style: dashed; }

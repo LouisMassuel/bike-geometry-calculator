@@ -151,10 +151,33 @@
       </section>
     </div>
 
+    <hr class="divider">
+
+    <section class="fourche" aria-labelledby="h-fourche">
+      <h2 id="h-fourche">La fourche <span class="sous-titre">— mon projet</span></h2>
+      <div class="reglages-ligne">
+        <div class="reglage">
+          <label for="fourche-modele">Modèle</label>
+          <select id="fourche-modele"></select>
+        </div>
+        <div class="reglage" id="bloc-offset">
+          <label for="fourche-offset">Offset <span class="unite">mm</span></label>
+          <select id="fourche-offset"></select>
+        </div>
+        <fieldset class="reglage" id="bloc-adaptation">
+          <legend>Pour la monter, adapter</legend>
+          <label class="radio"><input type="radio" name="adaptation" value="douille" checked> la longueur de douille <span class="unite">(stack et reach gardés)</span></label>
+          <label class="radio"><input type="radio" name="adaptation" value="stack"> le stack <span class="unite">(douille gardée)</span></label>
+        </fieldset>
+      </div>
+      <dl id="fiche-fourche" class="fiche"></dl>
+      <p id="bilan-fourche" class="bilan" role="status" aria-live="polite"></p>
+    </section>
+
     <section class="notes" aria-labelledby="h-notes">
       <h2 id="h-notes">Hypothèses de calcul</h2>
       <ul>
-        <li>Vélo posé à plat : l'axe-couronne de la fourche est <em>calculé</em> pour que les deux axes soient à la même hauteur.</li>
+        <li>Vélo posé à plat : avec une fourche sur mesure, l'axe-couronne est <em>calculé</em> pour que les deux axes soient à la même hauteur. Avec une fourche du commerce, c'est la douille ou le stack qui s'adapte.</li>
         <li>Roue avant dans l'axe. Le tube de selle peut être cintré vers l'avant ; le jeu avec le pneu arrière est mesuré en vue de côté, sans tenir compte de la largeur du pneu.</li>
         <li>Tige de selle sans recul : la selle est sur la ligne de l'angle de selle.</li>
         <li>Pied : cale sous l'avant-pied, le bout de la chaussure dépasse d'environ 34 % de sa longueur devant l'axe de pédale. Le chevauchement est vérifié manivelle pointée vers l'axe avant, ce qui touche quand on braque.</li>

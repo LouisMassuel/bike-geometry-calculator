@@ -103,3 +103,28 @@ test('largeur de pneu en mm ou en pouces', () => {
   assert.ok(Number.isNaN(lireLargeurPneu('300')));
   assert.ok(Number.isNaN(lireLargeurPneu('large')));
 });
+
+test('fourche du commerce : axe-couronne et offset imposés, vélo à plat', () => {
+  const { ajusterPourFourche, FOURCHES } = require('../geometrie.js');
+  for (const adaptation of ['douille', 'stack']) {
+    for (const offset of [44, 52]) {
+      const p = ajusterPourFourche({ ...PRESETS.chiselL, fourche: 'enve-mountain-boost', adaptationFourche: adaptation, offsetFourche: offset });
+      const { cotes, points } = calculer(p);
+      proche(cotes.axeCouronne, FOURCHES['enve-mountain-boost'].axeCouronne[offset], 0.2, `A2C ${adaptation} ${offset}`);
+      proche(points.axeAvant.y, points.axeArriere.y, 1e-9, 'à plat');
+    }
+  }
+  // Adapter la douille garde le stack, adapter le stack garde la douille
+  const d = ajusterPourFourche({ ...PRESETS.chiselL, fourche: 'enve-mountain-boost', adaptationFourche: 'douille' });
+  assert.equal(d.stack, PRESETS.chiselL.stack);
+  const st = ajusterPourFourche({ ...PRESETS.chiselL, fourche: 'enve-mountain-boost', adaptationFourche: 'stack' });
+  assert.equal(st.longueurDouille, PRESETS.chiselL.longueurDouille);
+  // Offset non disponible : on prend le plus proche
+  assert.equal(ajusterPourFourche({ ...PRESETS.chiselL, fourche: 'enve-mountain-boost', offsetFourche: 50 }).offsetFourche, 52);
+});
+
+test('fourche ENVE : un 32" ne passe pas, un 29 × 2.35 si', () => {
+  const avec = (p) => calculer({ ...p, fourche: 'enve-mountain-boost' });
+  assert.ok(avec(PRESETS.velo32).alertes.some((a) => a.includes('Roue trop grande')));
+  assert.ok(!avec(PRESETS.chiselL).alertes.some((a) => a.includes('Roue trop grande')));
+});
