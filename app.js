@@ -91,12 +91,16 @@
 
     for (const g of ['a', 'b']) {
       const sel = $(`#preset-${g}`);
-      sel.innerHTML = '<option value="">Charger un modèle…</option>' +
-        Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${p.nom}</option>`).join('');
+      const groupes = {};
+      for (const [k, p] of Object.entries(PRESETS)) (groupes[p.groupe] ||= []).push([k, p]);
+      sel.innerHTML = '<option value="">Personnalisé</option>' +
+        Object.entries(groupes).map(([groupe, liste]) =>
+          `<optgroup label="${echapper(groupe)}">` +
+          liste.map(([k, p]) => `<option value="${k}">${echapper(p.nom)}</option>`).join('') +
+          '</optgroup>').join('');
       sel.addEventListener('change', () => {
         if (!sel.value) return;
         etat[g] = structuredClone(PRESETS[sel.value]);
-        sel.value = '';
         rafraichir(true);
       });
 
@@ -293,6 +297,14 @@
     });
   }
 
+  /** Clé du vélo de référence dont les cotes sont identiques, ou '' si personnalisé. */
+  function referenceDe(geo) {
+    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]);
+    const trouve = Object.entries(PRESETS).find(([, p]) =>
+      cles.every((k) => Math.abs(p[k] - geo[k]) < 1e-9));
+    return trouve ? trouve[0] : '';
+  }
+
   // ---------- Boucle ----------
   function rafraichir(remplir) {
     if (remplir) remplirFormulaire();
@@ -300,6 +312,8 @@
     const rb = calculer(etat.b);
     $('#titre-a').textContent = etat.a.nom || 'A';
     $('#titre-b').textContent = etat.b.nom || 'B';
+    // La liste affiche le vélo de référence tant que ses cotes n'ont pas été modifiées
+    for (const g of ['a', 'b']) $(`#preset-${g}`).value = referenceDe(etat[g]);
     document.querySelectorAll('.nom-a').forEach((e) => { e.textContent = etat.a.nom || 'A'; });
     document.querySelectorAll('.nom-b').forEach((e) => { e.textContent = etat.b.nom || 'B'; });
     afficherResultats(ra, rb);

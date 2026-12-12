@@ -176,9 +176,15 @@
     { nom: '32 × 2.4', bsd: 686, largeur: 2.4 },
   ];
 
-  /** @type {Object<string, Parametres>} */
+  /*
+   * Vélos de référence. Chaque entrée a un `groupe` (le modèle) pour la liste déroulante.
+   * Pour en ajouter un : copier une entrée, changer les cotes, et indiquer la source.
+   */
+  /** @type {Object<string, Parametres & {groupe: string, source?: string}>} */
   const PRESETS = {
     bootzipper: {
+      groupe: 'On-One Bootzipper 650b',
+      source: 'bikeinsights.com (données On-One, 2020)',
       nom: 'On-One Bootzipper 650b M',
       diametreRoue: 690.7,
       reach: 440, stack: 570,
@@ -192,6 +198,7 @@
       hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
     },
     velo32: {
+      groupe: 'Mes projets',
       nom: '32" titane — départ',
       diametreRoue: Math.round(diametreExterieur(686, 2.4)),
       reach: 440, stack: 600,
@@ -205,6 +212,32 @@
       hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
     },
   };
+
+  // Specialized Chisel (hardtail alu, 29", depuis 2021) — specialized.com / bikeinsights.com
+  // Diamètre 738 mm : pneu 29 × 2,35, retrouve le trail publié de 101,6 mm.
+  const CHISEL = {
+    XS: { stack: 591, reach: 385, longueurDouille: 95, dropBoitier: 68, longueurTubeSelle: 367, longueurManivelle: 170 },
+    S: { stack: 605, reach: 405, longueurDouille: 95, dropBoitier: 63, longueurTubeSelle: 400, longueurManivelle: 170 },
+    M: { stack: 605, reach: 430, longueurDouille: 95, dropBoitier: 63, longueurTubeSelle: 430, longueurManivelle: 170 },
+    L: { stack: 619, reach: 455, longueurDouille: 110, dropBoitier: 63, longueurTubeSelle: 470, longueurManivelle: 175 },
+    XL: { stack: 633, reach: 480, longueurDouille: 125, dropBoitier: 63, longueurTubeSelle: 520, longueurManivelle: 175 },
+  };
+  for (const [taille, cotes] of Object.entries(CHISEL)) {
+    PRESETS[`chisel${taille}`] = {
+      groupe: 'Specialized Chisel 29"',
+      source: 'specialized.com, bikeinsights.com',
+      nom: `Specialized Chisel ${taille} (29")`,
+      diametreRoue: 738,
+      angleDirection: 68, angleSelle: 74,
+      cuvetteBasse: 0,
+      offsetFourche: 44,
+      bases: 432,
+      attacheDiagonal: 60,
+      hauteurSousPotence: 40, longueurPotence: 60, anglePotence: 7, riseCintre: 10,
+      hauteurSelle: 730, jeuPneuMini: 10,
+      ...cotes,
+    };
+  }
 
   const api = { calculer, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 

@@ -62,3 +62,8 @@ test("l'état reçu n'est jamais modifié", () => {
   appliquer('stack 650', e);
   assert.equal(e.a.stack, 570);
 });
+
+test('charger un vélo de référence par son nom', () => {
+  const { etat } = appliquer('charger B chisel L', depart());
+  assert.equal(etat.b.nom, PRESETS.chiselL.nom);
+});

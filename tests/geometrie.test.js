@@ -46,3 +46,15 @@ test('diamètre extérieur estimé', () => {
 test('distance point-droite', () => {
   proche(distancePointDroite({ x: 0, y: 5 }, { x: -1, y: 0 }, { x: 1, y: 0 }), 5, 1e-12, 'distance');
 });
+
+test('Specialized Chisel : retrouve les cotes publiées pour chaque taille', () => {
+  // Front-center et tube horizontal effectif publiés par Specialized
+  const publie = { XS: [647, 555], S: [674, 578], M: [699, 603], L: [730, 632], XL: [760, 661] };
+  for (const [taille, [fc, tte]] of Object.entries(publie)) {
+    const p = PRESETS[`chisel${taille}`];
+    const { cotes } = calculer(p);
+    proche(Math.hypot(cotes.frontCenter, p.dropBoitier), fc, 1.5, `front-center ${taille}`);
+    proche(cotes.tubeHorizontalEffectif, tte, 1.5, `tube horizontal ${taille}`);
+    proche(cotes.trail, 101.6, 0.3, `trail ${taille}`);
+  }
+});

@@ -108,6 +108,12 @@ input, select, button {
 }
 #saisie input[type="number"] { width: 6.5rem; text-align: right; }
 #saisie thead input, #saisie thead select { display: block; width: 100%; margin-top: .3rem; }
+#saisie thead { text-align: left; }
+#saisie thead th { text-align: left; font-weight: 400; }
+.etiquette { display: block; font-weight: 700; font-size: .9rem; }
+#saisie thead th:nth-child(2) .etiquette { color: var(--couleur-a); }
+#saisie thead th:nth-child(3) .etiquette { color: var(--couleur-b); }
+select.preset { font-weight: 600; }
 #saisie thead th:nth-child(2) .nom { border-left: 4px solid var(--couleur-a); font-weight: 600; }
 #saisie thead th:nth-child(3) .nom { border-left: 4px solid var(--couleur-b); font-weight: 600; }
 

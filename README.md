@@ -21,7 +21,7 @@ Des alertes s'affichent quand un pneu touche le cadre ou quand la fourche ne peu
 
 Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 
-- charger un modèle (On-One Bootzipper 650b M, point de départ 32") dans A ou dans B
+- choisir le vélo de chaque colonne dans la liste « Vélo A » / « Vélo B » : On-One Bootzipper 650b M, Specialized Chisel 29" (XS à XL), point de départ 32". La liste repasse sur « Personnalisé » dès qu'une cote est modifiée.
 - choisir une taille de roue (27.5, 29, 32") pour remplir le diamètre
 - copier un lien qui contient les deux géométries
 - exporter et importer les géométries en JSON
@@ -42,6 +42,10 @@ Au lieu de modifier les champs un par un, tu peux écrire ce que tu veux changer
 | `copier A dans B`, `échanger`, `charger B 32`, `B nom Mon vélo` | actions sur les géométries |
 
 Les lignes non comprises restent dans le champ pour être corrigées, et **Annuler la dernière modification** revient en arrière. Les cotes se reconnaissent par leur nom ou un raccourci (`ha`, `sa`, `cs`, `drop`, `offset`, `entretoises`, `rise`…) : la liste complète est dans `commandes.js`.
+
+## Ajouter un vélo de référence
+
+Les vélos sont dans l'objet `PRESETS` de `geometrie.js`. Copie une entrée, change les cotes et le `groupe` (le nom du modèle dans la liste), et note la source. Un test qui compare les cotes calculées à celles publiées par la marque (front-center, trail, tube horizontal) permet de vérifier la saisie.
 
 ## Tests
 
