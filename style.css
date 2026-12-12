@@ -1,0 +1,119 @@
+/* Design tokens */
+:root {
+  --fond: #ffffff;
+  --surface: #f5f6f8;
+  --texte: #16181d;
+  --texte-doux: #4a5160;   /* 8.0:1 sur blanc */
+  --bordure: #d4d8e0;
+  --couleur-a: #1f4fd1;    /* 6.4:1 sur blanc */
+  --couleur-b: #b8360b;    /* 5.6:1 sur blanc */
+  --alerte-fond: #fff4e5;
+  --alerte-texte: #7a3d00;
+  --focus: #1f4fd1;
+  --rayon: 8px;
+  --espace: 1rem;
+  --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #121418;
+    --surface: #1c1f26;
+    --texte: #eef0f4;
+    --texte-doux: #a9b0be;
+    --bordure: #353a45;
+    --couleur-a: #7ea2ff;
+    --couleur-b: #ff9466;
+    --alerte-fond: #33240f;
+    --alerte-texte: #ffd08a;
+    --focus: #7ea2ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--police);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+header, main { max-width: 1200px; margin: 0 auto; padding: 0 var(--espace); }
+header { padding-top: 1.5rem; }
+h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
+header p, .notes { color: var(--texte-doux); }
+
+.evitement { position: absolute; left: -9999px; }
+.evitement:focus { left: var(--espace); top: var(--espace); background: var(--fond); padding: .5rem; z-index: 10; }
+.visuellement-cache {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Schéma */
+.schema-zone #schema {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: .5rem;
+}
+#schema svg { width: 100%; height: auto; max-height: 460px; display: block; }
+#schema line, #schema circle { fill: none; vector-effect: non-scaling-stroke; }
+#schema .sol { stroke: var(--texte-doux); stroke-width: 1; }
+.geo-a { stroke: var(--couleur-a); }
+.geo-b { stroke: var(--couleur-b); stroke-dasharray: 6 4; }
+#schema .roues circle { stroke-width: 1.5; }
+#schema .cadre line { stroke-width: 4; stroke-linecap: round; }
+#schema .fourche line, #schema .pilotage line { stroke-width: 2.5; stroke-linecap: round; }
+#schema .points circle { fill: currentColor; stroke: none; }
+.geo-a .points { color: var(--couleur-a); }
+.geo-b .points { color: var(--couleur-b); }
+
+.legende { display: flex; align-items: center; gap: .4rem; margin: 0 0 .5rem; color: var(--texte-doux); }
+.pastille { display: inline-block; width: 1.5rem; height: 4px; border-radius: 2px; margin-left: .5rem; }
+.pastille-a { background: var(--couleur-a); }
+.pastille-b { background: repeating-linear-gradient(90deg, var(--couleur-b) 0 6px, transparent 6px 10px); }
+
+#alertes ul { margin: .75rem 0 0; padding: .75rem 1rem .75rem 2rem; background: var(--alerte-fond); color: var(--alerte-texte); border-radius: var(--rayon); }
+#alertes p { margin: .75rem 0 0; color: var(--texte-doux); }
+
+/* Tableaux */
+.colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+@media (max-width: 900px) { .colonnes { grid-template-columns: 1fr; } }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .35rem .5rem; border-bottom: 1px solid var(--bordure); text-align: right; }
+tbody th { text-align: left; font-weight: 500; }
+th.groupe { text-align: left; font-weight: 700; padding-top: 1rem; border-bottom: 2px solid var(--bordure); }
+.unite { color: var(--texte-doux); font-size: .85em; font-weight: 400; }
+thead th { vertical-align: bottom; }
+#resultats thead th.nom-a { color: var(--couleur-a); }
+#resultats thead th.nom-b { color: var(--couleur-b); }
+.delta { color: var(--texte-doux); font-variant-numeric: tabular-nums; }
+td { font-variant-numeric: tabular-nums; }
+
+input, select, button {
+  font: inherit;
+  color: var(--texte);
+  background: var(--fond);
+  border: 1px solid var(--bordure);
+  border-radius: 6px;
+  padding: .3rem .45rem;
+}
+#saisie input[type="number"] { width: 6.5rem; text-align: right; }
+#saisie thead input, #saisie thead select { display: block; width: 100%; margin-top: .3rem; }
+#saisie thead th:nth-child(2) .nom { border-left: 4px solid var(--couleur-a); font-weight: 600; }
+#saisie thead th:nth-child(3) .nom { border-left: 4px solid var(--couleur-b); font-weight: 600; }
+
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
+button { cursor: pointer; background: var(--surface); }
+button:hover { border-color: var(--texte-doux); }
+#statut { color: var(--texte-doux); }
+
+.notes { margin-bottom: 3rem; }

@@ -1,0 +1,265 @@
+/* app.js — interface du calculateur. Dépend de geometrie.js (variable globale Geometrie). */
+(function () {
+  'use strict';
+  const { calculer, diametreExterieur, ROUES, PRESETS } = window.Geometrie;
+
+  // Champs saisis : [clé, libellé, unité, pas]
+  const CHAMPS = [
+    ['Cadre'],
+    ['reach', 'Reach', 'mm', 1],
+    ['stack', 'Stack', 'mm', 1],
+    ['angleDirection', 'Angle de direction', '°', 0.5],
+    ['angleSelle', 'Angle de selle', '°', 0.5],
+    ['longueurDouille', 'Longueur de douille', 'mm', 1],
+    ['bases', 'Bases', 'mm', 1],
+    ['dropBoitier', 'Drop du boîtier', 'mm', 1],
+    ['longueurTubeSelle', 'Tube de selle (c-h)', 'mm', 1],
+    ['attacheDiagonal', 'Attache diagonal sous le haut de douille', 'mm', 1],
+    ['Roues et fourche'],
+    ['diametreRoue', 'Diamètre extérieur roue', 'mm', 1],
+    ['offsetFourche', 'Offset fourche', 'mm', 1],
+    ['cuvetteBasse', 'Cuvette basse', 'mm', 1],
+    ['jeuPneuMini', 'Jeu pneu minimal', 'mm', 1],
+    ['Poste de pilotage'],
+    ['hauteurSousPotence', 'Cuvette haute + entretoises + ½ potence', 'mm', 1],
+    ['longueurPotence', 'Longueur de potence', 'mm', 5],
+    ['anglePotence', 'Angle de potence', '°', 1],
+    ['riseCintre', 'Rise du cintre', 'mm', 5],
+    ['hauteurSelle', 'Hauteur de selle (BB → selle)', 'mm', 5],
+    ['longueurManivelle', 'Manivelles', 'mm', 2.5],
+  ];
+
+  // Cotes affichées : [clé, libellé, unité]
+  const RESULTATS = [
+    ['empattement', 'Empattement', 'mm'],
+    ['frontCenter', 'Front-center (horizontal)', 'mm'],
+    ['basesHorizontales', 'Bases (horizontal)', 'mm'],
+    ['trail', 'Trail', 'mm'],
+    ['hauteurBoitier', 'Hauteur du boîtier', 'mm'],
+    ['gardePedale', 'Garde au sol pédale', 'mm'],
+    ['axeCouronne', 'Axe-couronne nécessaire', 'mm'],
+    ['tubeHorizontalEffectif', 'Tube horizontal effectif', 'mm'],
+    ['angleTubeHorizontal', 'Pente du tube horizontal', '°'],
+    ['reachCintre', 'Reach au cintre', 'mm'],
+    ['stackCintre', 'Stack au cintre', 'mm'],
+    ['dropSelleCintre', 'Drop selle → cintre', 'mm'],
+    ['distanceSelleCintre', 'Distance selle → cintre', 'mm'],
+    ['reculSelle', 'Recul de selle', 'mm'],
+    ['chevauchementPied', 'Marge axe pédale ↔ pneu avant', 'mm'],
+    ['jeuArriereTubeSelle', 'Jeu pneu arrière ↔ tube de selle droit', 'mm'],
+    ['cintrageTubeSelle', 'Cintrage du tube de selle nécessaire', 'mm'],
+    ['jeuAvantDiagonal', 'Jeu pneu avant ↔ tube diagonal', 'mm'],
+    ['jeuCouronne', 'Place sous la couronne', 'mm'],
+  ];
+
+  const etat = {
+    a: structuredClone(PRESETS.bootzipper),
+    b: structuredClone(PRESETS.velo32),
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const fmt = (v, u) => (u === '°' ? v.toFixed(1) : v.toFixed(0));
+
+  // ---------- Formulaire ----------
+  function construireFormulaire() {
+    const corps = $('#saisie tbody');
+    corps.innerHTML = '';
+    for (const champ of CHAMPS) {
+      const tr = document.createElement('tr');
+      if (champ.length === 1) {
+        tr.innerHTML = `<th colspan="3" scope="colgroup" class="groupe">${champ[0]}</th>`;
+        corps.appendChild(tr);
+        continue;
+      }
+      const [cle, libelle, unite, pas] = champ;
+      const idLib = `lib-${cle}`;
+      tr.innerHTML = `<th scope="row" id="${idLib}">${libelle} <span class="unite">${unite}</span></th>` +
+        ['a', 'b'].map((g) =>
+          `<td><input type="number" step="${pas}" data-geo="${g}" data-cle="${cle}"
+             aria-labelledby="${idLib} titre-${g}" inputmode="decimal"></td>`).join('');
+      corps.appendChild(tr);
+    }
+    corps.addEventListener('input', (e) => {
+      const el = e.target;
+      if (!el.dataset.cle) return;
+      const v = parseFloat(el.value);
+      if (Number.isFinite(v)) {
+        etat[el.dataset.geo][el.dataset.cle] = v;
+        rafraichir(false);
+      }
+    });
+
+    for (const g of ['a', 'b']) {
+      const sel = $(`#preset-${g}`);
+      sel.innerHTML = '<option value="">Charger un modèle…</option>' +
+        Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${p.nom}</option>`).join('');
+      sel.addEventListener('change', () => {
+        if (!sel.value) return;
+        etat[g] = structuredClone(PRESETS[sel.value]);
+        sel.value = '';
+        rafraichir(true);
+      });
+
+      const roue = $(`#roue-${g}`);
+      roue.innerHTML = '<option value="">Taille de roue…</option>' +
+        ROUES.map((r, i) => `<option value="${i}">${r.nom} (≈ ${diametreExterieur(r.bsd, r.largeur).toFixed(0)} mm)</option>`).join('');
+      roue.addEventListener('change', () => {
+        if (roue.value === '') return;
+        const r = ROUES[+roue.value];
+        etat[g].diametreRoue = Math.round(diametreExterieur(r.bsd, r.largeur));
+        roue.value = '';
+        rafraichir(true);
+      });
+
+      $(`#nom-${g}`).addEventListener('input', (e) => {
+        etat[g].nom = e.target.value;
+        rafraichir(false);
+      });
+    }
+  }
+
+  function remplirFormulaire() {
+    document.querySelectorAll('#saisie input[data-cle]').forEach((el) => {
+      el.value = +etat[el.dataset.geo][el.dataset.cle].toFixed(2);
+    });
+    $('#nom-a').value = etat.a.nom;
+    $('#nom-b').value = etat.b.nom;
+  }
+
+  // ---------- Résultats ----------
+  function afficherResultats(ra, rb) {
+    const corps = $('#resultats tbody');
+    corps.innerHTML = RESULTATS.map(([cle, libelle, u]) => {
+      const va = ra.cotes[cle];
+      const vb = rb.cotes[cle];
+      const d = vb - va;
+      const signe = Math.abs(d) < 0.05 ? '' : d > 0 ? '+' : '−';
+      return `<tr><th scope="row">${libelle} <span class="unite">${u}</span></th>
+        <td>${fmt(va, u)}</td><td>${fmt(vb, u)}</td>
+        <td class="delta">${signe}${fmt(Math.abs(d), u)}</td></tr>`;
+    }).join('');
+
+    const zone = $('#alertes');
+    const liste = [
+      ...ra.alertes.map((t) => [etat.a.nom, t]),
+      ...rb.alertes.map((t) => [etat.b.nom, t]),
+    ];
+    zone.innerHTML = liste.length
+      ? '<ul>' + liste.map(([n, t]) => `<li><strong>${echapper(n)} :</strong> ${t}</li>`).join('') + '</ul>'
+      : '<p>Aucun problème détecté.</p>';
+  }
+
+  const echapper = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- Schéma SVG ----------
+  function trace(p, classe) {
+    const P = p.points;
+    const l = (A, B) => `<line x1="${A.x}" y1="${-A.y}" x2="${B.x}" y2="${-B.y}"/>`;
+    const c = (A, r) => `<circle cx="${A.x}" cy="${-A.y}" r="${r}"/>`;
+    return `<g class="${classe}">
+      <g class="roues">${c(P.axeArriere, P.rayon)}${c(P.axeAvant, P.rayon)}</g>
+      <g class="cadre">
+        ${l(P.BB, P.axeArriere)}${l(P.axeArriere, P.hautTubeSelle)}${l(P.BB, P.hautTubeSelle)}
+        ${l(P.hautTubeSelle, P.hautDouille)}${l(P.BB, P.attacheDiagonal)}${l(P.hautDouille, P.basDouille)}
+      </g>
+      <g class="fourche">${l(P.couronne, P.axeAvant)}</g>
+      <g class="pilotage">${l(P.hautTubeSelle, P.selle)}${l(P.hautDouille, P.centrePotence)}${l(P.centrePotence, P.brideCintre)}${l(P.brideCintre, P.cintre)}</g>
+      <g class="points">${c(P.BB, 6)}${c(P.selle, 6)}${c(P.cintre, 6)}${c(P.axeArriere, 5)}${c(P.axeAvant, 5)}</g>
+    </g>`;
+  }
+
+  function afficherSchema(ra, rb) {
+    const tous = [ra, rb];
+    const xs = [], ys = [];
+    for (const r of tous) {
+      const P = r.points;
+      xs.push(P.axeArriere.x - P.rayon, P.axeAvant.x + P.rayon);
+      ys.push(P.solY, P.selle.y, P.cintre.y, P.axeAvant.y + P.rayon);
+    }
+    // Les deux vélos sont posés sur le même sol : on aligne le sol de B sur celui de A
+    const decalage = ra.points.solY - rb.points.solY;
+    const minX = Math.min(...xs) - 40, maxX = Math.max(...xs) + 40;
+    const maxY = Math.max(...ys) + Math.abs(decalage) + 40;
+    const minY = Math.min(ra.points.solY) - 30;
+    const sol = ra.points.solY;
+    $('#schema').innerHTML = `
+      <svg viewBox="${minX} ${-maxY} ${maxX - minX} ${maxY - minY}" role="img" aria-labelledby="schema-titre">
+        <title id="schema-titre">Superposition des deux géométries, posées sur le même sol</title>
+        <line class="sol" x1="${minX}" y1="${-sol}" x2="${maxX}" y2="${-sol}"/>
+        ${trace(ra, 'geo-a')}
+        <g transform="translate(0 ${-decalage})">${trace(rb, 'geo-b')}</g>
+      </svg>`;
+  }
+
+  // ---------- Partage, export, import ----------
+  function encoder() {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(etat))));
+  }
+  function lireLien() {
+    try {
+      const h = location.hash.slice(1);
+      if (!h) return;
+      const d = JSON.parse(decodeURIComponent(escape(atob(h))));
+      if (d.a && d.b) { etat.a = { ...PRESETS.bootzipper, ...d.a }; etat.b = { ...PRESETS.velo32, ...d.b }; }
+    } catch (e) { /* lien invalide : on garde les valeurs par défaut */ }
+  }
+
+  function annoncer(t) {
+    const s = $('#statut');
+    s.textContent = t;
+    setTimeout(() => { s.textContent = ''; }, 3000);
+  }
+
+  function brancherActions() {
+    $('#btn-partager').addEventListener('click', async () => {
+      const url = `${location.origin}${location.pathname}#${encoder()}`;
+      try { await navigator.clipboard.writeText(url); annoncer('Lien copié.'); }
+      catch (e) { prompt('Copie ce lien :', url); }
+    });
+    $('#btn-exporter').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(etat, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'geometries.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    $('#btn-importer').addEventListener('click', () => $('#fichier').click());
+    $('#fichier').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!d.a || !d.b) throw new Error();
+        etat.a = { ...PRESETS.bootzipper, ...d.a };
+        etat.b = { ...PRESETS.velo32, ...d.b };
+        rafraichir(true);
+        annoncer('Fichier importé.');
+      } catch (err) { annoncer('Fichier invalide.'); }
+      e.target.value = '';
+    });
+    $('#btn-echanger').addEventListener('click', () => {
+      [etat.a, etat.b] = [etat.b, etat.a];
+      rafraichir(true);
+    });
+  }
+
+  // ---------- Boucle ----------
+  function rafraichir(remplir) {
+    if (remplir) remplirFormulaire();
+    const ra = calculer(etat.a);
+    const rb = calculer(etat.b);
+    $('#titre-a').textContent = etat.a.nom || 'A';
+    $('#titre-b').textContent = etat.b.nom || 'B';
+    document.querySelectorAll('.nom-a').forEach((e) => { e.textContent = etat.a.nom || 'A'; });
+    document.querySelectorAll('.nom-b').forEach((e) => { e.textContent = etat.b.nom || 'B'; });
+    afficherResultats(ra, rb);
+    afficherSchema(ra, rb);
+    history.replaceState(null, '', `#${encoder()}`);
+  }
+
+  lireLien();
+  construireFormulaire();
+  brancherActions();
+  rafraichir(true);
+})();

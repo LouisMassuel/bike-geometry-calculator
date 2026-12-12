@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculateur de géométrie vélo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header>
+    <h1>Calculateur de géométrie vélo</h1>
+    <p>Compare deux géométries de cadre et vois l'effet de chaque cote : empattement, trail, hauteur de boîtier, dégagement des roues, position au cintre.</p>
+  </header>
+
+  <main id="contenu">
+    <section class="schema-zone" aria-labelledby="h-schema">
+      <h2 id="h-schema">Schéma</h2>
+      <p class="legende">
+        <span class="pastille pastille-a" aria-hidden="true"></span> <span class="nom-a">A</span>
+        <span class="pastille pastille-b" aria-hidden="true"></span> <span class="nom-b">B</span> (pointillés)
+      </p>
+      <div id="schema"></div>
+      <div id="alertes" role="status" aria-live="polite"></div>
+    </section>
+
+    <div class="colonnes">
+      <section aria-labelledby="h-saisie">
+        <h2 id="h-saisie">Cotes</h2>
+        <table id="saisie">
+          <thead>
+            <tr>
+              <td></td>
+              <th scope="col">
+                <span id="titre-a" class="visuellement-cache">A</span>
+                <label class="visuellement-cache" for="nom-a">Nom de la géométrie A</label>
+                <input id="nom-a" class="nom" type="text">
+                <label class="visuellement-cache" for="preset-a">Charger un modèle dans A</label>
+                <select id="preset-a"></select>
+                <label class="visuellement-cache" for="roue-a">Taille de roue pour A</label>
+                <select id="roue-a"></select>
+              </th>
+              <th scope="col">
+                <span id="titre-b" class="visuellement-cache">B</span>
+                <label class="visuellement-cache" for="nom-b">Nom de la géométrie B</label>
+                <input id="nom-b" class="nom" type="text">
+                <label class="visuellement-cache" for="preset-b">Charger un modèle dans B</label>
+                <select id="preset-b"></select>
+                <label class="visuellement-cache" for="roue-b">Taille de roue pour B</label>
+                <select id="roue-b"></select>
+              </th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="h-resultats">
+        <h2 id="h-resultats">Résultats</h2>
+        <table id="resultats">
+          <thead>
+            <tr><td></td><th scope="col" class="nom-a">A</th><th scope="col" class="nom-b">B</th><th scope="col">Écart</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="actions">
+          <button id="btn-partager" type="button">Copier le lien</button>
+          <button id="btn-exporter" type="button">Exporter en JSON</button>
+          <button id="btn-importer" type="button">Importer un JSON</button>
+          <button id="btn-echanger" type="button">Échanger A et B</button>
+          <input id="fichier" type="file" accept="application/json,.json" hidden>
+          <span id="statut" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="notes" aria-labelledby="h-notes">
+      <h2 id="h-notes">Hypothèses de calcul</h2>
+      <ul>
+        <li>Vélo posé à plat : l'axe-couronne de la fourche est <em>calculé</em> pour que les deux axes soient à la même hauteur.</li>
+        <li>Tubes droits et roue avant dans l'axe. Le jeu pneu arrière ↔ tube de selle indique de combien cintrer le bas du tube.</li>
+        <li>Tige de selle sans recul : la selle est sur la ligne de l'angle de selle.</li>
+        <li>Les diamètres de roue proposés sont des estimations ; mesure ton pneu pour plus de précision.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="geometrie.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

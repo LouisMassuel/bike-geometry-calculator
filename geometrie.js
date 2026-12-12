@@ -1,0 +1,213 @@
+/*
+ * geometrie.js — moteur de calcul de géométrie de vélo.
+ *
+ * Repère 2D, en millimètres :
+ *   - origine au centre du boîtier de pédalier (BB)
+ *   - x positif vers l'avant du vélo, y positif vers le haut
+ * Angles en degrés, mesurés depuis l'horizontale.
+ *
+ * Hypothèses :
+ *   - roues avant et arrière de même diamètre, vélo posé à plat
+ *     (les deux axes de roue à la même hauteur, `dropBoitier` au-dessus du BB)
+ *   - fourche rigide, roue droite (pas de braquage)
+ *   - tige de selle sans recul : la selle est sur la ligne de l'angle de selle
+ *
+ * Le fichier marche tel quel dans le navigateur (variable globale `Geometrie`)
+ * et dans Node (`require('./geometrie.js')`) pour les tests.
+ */
+(function (racine) {
+  'use strict';
+
+  const rad = (deg) => (deg * Math.PI) / 180;
+  const deg = (r) => (r * 180) / Math.PI;
+
+  /**
+   * @typedef {Object} Parametres
+   * @property {string} nom
+   * @property {number} diametreRoue        diamètre extérieur roue + pneu (mm)
+   * @property {number} reach               BB → haut de douille, horizontal (mm)
+   * @property {number} stack               BB → haut de douille, vertical (mm)
+   * @property {number} angleDirection      angle de douille (°)
+   * @property {number} angleSelle          angle de selle effectif (°)
+   * @property {number} longueurDouille     longueur du tube de direction (mm)
+   * @property {number} cuvetteBasse        hauteur de la cuvette basse du jeu de direction (mm)
+   * @property {number} offsetFourche       déport de la fourche (mm)
+   * @property {number} bases               longueur des bases, BB → axe arrière (mm)
+   * @property {number} dropBoitier         hauteur des axes au-dessus du BB (mm)
+   * @property {number} longueurTubeSelle   longueur du tube de selle, centre-haut (mm)
+   * @property {number} attacheDiagonal     attache du tube diagonal sous le haut de la douille (mm)
+   * @property {number} hauteurSousPotence  cuvette haute + entretoises + ½ hauteur potence (mm)
+   * @property {number} longueurPotence     (mm)
+   * @property {number} anglePotence        angle de potence par rapport à la perpendiculaire à la douille (°)
+   * @property {number} riseCintre          rehausse du cintre (mm)
+   * @property {number} hauteurSelle        BB → dessus de la selle, le long du tube (mm)
+   * @property {number} longueurManivelle   (mm)
+   * @property {number} jeuPneuMini         jeu souhaité entre pneu et cadre (mm)
+   */
+
+  /** Distance d'un point P à la droite passant par A et B. */
+  function distancePointDroite(P, A, B) {
+    const dx = B.x - A.x;
+    const dy = B.y - A.y;
+    return Math.abs(dy * P.x - dx * P.y + B.x * A.y - B.y * A.x) / Math.hypot(dx, dy);
+  }
+
+  const ajoute = (P, v, k) => ({ x: P.x + v.x * k, y: P.y + v.y * k });
+
+  /**
+   * Calcule tous les points et toutes les cotes dérivées d'une géométrie.
+   * @param {Parametres} p
+   */
+  function calculer(p) {
+    const r = p.diametreRoue / 2;
+    const ha = rad(p.angleDirection);
+    const sa = rad(p.angleSelle);
+
+    // Vecteurs unitaires de l'axe de direction
+    const bas = { x: Math.cos(ha), y: -Math.sin(ha) };   // le long de la douille, vers le bas
+    const haut = { x: -bas.x, y: -bas.y };                // vers le haut
+    const avant = { x: Math.sin(ha), y: Math.cos(ha) };  // perpendiculaire, vers l'avant
+
+    const BB = { x: 0, y: 0 };
+    const hautDouille = { x: p.reach, y: p.stack };
+    const basDouille = ajoute(hautDouille, bas, p.longueurDouille);
+    const couronne = ajoute(basDouille, bas, p.cuvetteBasse);
+
+    // Axe arrière
+    const axeArriere = {
+      x: -Math.sqrt(Math.max(p.bases ** 2 - p.dropBoitier ** 2, 0)),
+      y: p.dropBoitier,
+    };
+
+    // Axe avant : sur l'axe de direction + offset, à la même hauteur que l'arrière
+    const t = (p.stack + p.offsetFourche * Math.cos(ha) - p.dropBoitier) / Math.sin(ha);
+    const piedAxe = ajoute(hautDouille, bas, t);
+    const axeAvant = ajoute(piedAxe, avant, p.offsetFourche);
+
+    // Longueur axe-couronne nécessaire pour que le vélo soit à plat
+    const longueurSurAxe = t - p.longueurDouille - p.cuvetteBasse;
+    const axeCouronne = Math.hypot(longueurSurAxe, p.offsetFourche);
+
+    // Sol et hauteurs
+    const solY = p.dropBoitier - r;
+    const hauteurBoitier = -solY;
+
+    // Tube de selle et selle (tige sans recul)
+    const dirSelle = { x: -Math.cos(sa), y: Math.sin(sa) };
+    const hautTubeSelle = ajoute(BB, dirSelle, p.longueurTubeSelle);
+    const selle = ajoute(BB, dirSelle, p.hauteurSelle);
+
+    // Tube diagonal
+    const attacheDiagonal = ajoute(hautDouille, bas, p.attacheDiagonal);
+
+    // Poste de pilotage
+    const ap = rad(p.anglePotence);
+    const centrePotence = ajoute(hautDouille, haut, p.hauteurSousPotence);
+    const dirPotence = {
+      x: Math.cos(ap) * avant.x + Math.sin(ap) * haut.x,
+      y: Math.cos(ap) * avant.y + Math.sin(ap) * haut.y,
+    };
+    const brideCintre = ajoute(centrePotence, dirPotence, p.longueurPotence);
+    const cintre = { x: brideCintre.x, y: brideCintre.y + p.riseCintre };
+
+    // Dégagements (roue droite, tubes droits)
+    const jeuArriereTubeSelle = distancePointDroite(axeArriere, BB, hautTubeSelle) - r;
+    const jeuAvantDiagonal = distancePointDroite(axeAvant, BB, attacheDiagonal) - r;
+    const jeuCouronne = axeCouronne - r; // place sous la couronne, mesurée en approximation
+    const distanceBBAxeAvant = Math.hypot(axeAvant.x, axeAvant.y);
+
+    const cotes = {
+      rayonRoue: r,
+      trail: (r * Math.cos(ha) - p.offsetFourche) / Math.sin(ha),
+      empattement: axeAvant.x - axeArriere.x,
+      frontCenter: axeAvant.x,
+      basesHorizontales: -axeArriere.x,
+      hauteurBoitier,
+      gardePedale: hauteurBoitier - p.longueurManivelle,
+      axeCouronne,
+      tubeHorizontalEffectif: p.reach + p.stack / Math.tan(sa),
+      angleTubeHorizontal: deg(Math.atan2(hautDouille.y - hautTubeSelle.y, hautDouille.x - hautTubeSelle.x)),
+      reculSelle: -selle.x,
+      hauteurSelleSol: selle.y - solY,
+      reachCintre: cintre.x,
+      stackCintre: cintre.y,
+      dropSelleCintre: selle.y - cintre.y,
+      distanceSelleCintre: Math.hypot(cintre.x - selle.x, cintre.y - selle.y),
+      chevauchementPied: distanceBBAxeAvant - r - p.longueurManivelle,
+      jeuArriereTubeSelle,
+      cintrageTubeSelle: Math.max(0, p.jeuPneuMini - jeuArriereTubeSelle),
+      jeuAvantDiagonal,
+      jeuCouronne,
+    };
+
+    const points = {
+      BB, hautDouille, basDouille, couronne, axeArriere, axeAvant,
+      hautTubeSelle, selle, attacheDiagonal, centrePotence, brideCintre, cintre,
+      solY, rayon: r,
+    };
+
+    const alertes = [];
+    if (jeuCouronne < p.jeuPneuMini) {
+      alertes.push(`Axe-couronne calculé (${axeCouronne.toFixed(0)} mm) trop court pour la roue : il manque ${(p.jeuPneuMini - jeuCouronne).toFixed(0)} mm sous la couronne. Monte le stack ou raccourcis la douille.`);
+    }
+    if (cotes.cintrageTubeSelle > 0) {
+      alertes.push(`Le pneu arrière touche un tube de selle droit : cintrage nécessaire d'environ ${cotes.cintrageTubeSelle.toFixed(0)} mm, ou bases plus longues.`);
+    }
+    if (jeuAvantDiagonal < p.jeuPneuMini) {
+      alertes.push(`Pneu avant trop près du tube diagonal (${jeuAvantDiagonal.toFixed(0)} mm) : remonte l'attache sur la douille.`);
+    }
+    if (cotes.gardePedale < 0) {
+      alertes.push('La pédale touche le sol.');
+    }
+
+    return { cotes, points, alertes };
+  }
+
+  /** Estimation du diamètre extérieur à partir du BSD (mm) et de la largeur du pneu (pouces). */
+  function diametreExterieur(bsd, largeurPouces) {
+    // Hauteur de flanc ≈ 1,13 × largeur (correspond à ~760 mm pour un 29 × 2,4)
+    return bsd + 2 * largeurPouces * 25.4 * 1.13;
+  }
+
+  const ROUES = [
+    { nom: '27.5 × 2.1', bsd: 584, largeur: 2.1 },
+    { nom: '27.5 × 2.4', bsd: 584, largeur: 2.4 },
+    { nom: '29 × 2.4', bsd: 622, largeur: 2.4 },
+    { nom: '32 × 2.4', bsd: 686, largeur: 2.4 },
+  ];
+
+  /** @type {Object<string, Parametres>} */
+  const PRESETS = {
+    bootzipper: {
+      nom: 'On-One Bootzipper 650b M',
+      diametreRoue: 690.7,
+      reach: 440, stack: 570,
+      angleDirection: 70, angleSelle: 74.5,
+      longueurDouille: 150, cuvetteBasse: 0,
+      offsetFourche: 50,
+      bases: 432, dropBoitier: 53,
+      longueurTubeSelle: 431,
+      attacheDiagonal: 60,
+      hauteurSousPotence: 40, longueurPotence: 50, anglePotence: 0, riseCintre: 20,
+      hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
+    },
+    velo32: {
+      nom: '32" titane — départ',
+      diametreRoue: Math.round(diametreExterieur(686, 2.4)),
+      reach: 440, stack: 600,
+      angleDirection: 70, angleSelle: 74.5,
+      longueurDouille: 100, cuvetteBasse: 0,
+      offsetFourche: 65,
+      bases: 445, dropBoitier: 100,
+      longueurTubeSelle: 431,
+      attacheDiagonal: 75,
+      hauteurSousPotence: 30, longueurPotence: 40, anglePotence: 0, riseCintre: 20,
+      hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
+    },
+  };
+
+  const api = { calculer, diametreExterieur, distancePointDroite, ROUES, PRESETS };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else racine.Geometrie = api;
+})(typeof window !== 'undefined' ? window : globalThis);
