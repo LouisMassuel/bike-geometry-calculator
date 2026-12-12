@@ -113,6 +113,15 @@
     return distancePolyligne(axe, lignesTubeSelle(axe, p.angleSelle, p.longueurTubeSelle, fleche)) - p.diametreRoue / 2;
   }
 
+  /** Marge orteils ↔ pneu avant (mm) pour un reach donné, tout le reste égal. */
+  function margeOrteilsPour(p, cycliste, reach = p.reach) {
+    const ha = rad(p.angleDirection);
+    const t = (p.stack + p.offsetFourche * Math.cos(ha) - p.dropBoitier) / Math.sin(ha);
+    const x = reach + t * Math.cos(ha) + p.offsetFourche * Math.sin(ha);
+    return Math.hypot(x, p.dropBoitier) - p.diametreRoue / 2 - p.longueurManivelle
+      - DEPASSEMENT_ORTEILS * longueurChaussure(cycliste);
+  }
+
   /** Plus petite valeur x dans [min, max] telle que f(x) ≥ cible (f croissante), ou NaN. */
   function chercher(f, cible, min, max) {
     if (f(min) >= cible) return min;
@@ -219,6 +228,7 @@
       longueurChaussure: chaussure,
       jeuArriereTubeSelle,
       flecheMinimale,
+      reachMinimalOrteils: chercher((x) => margeOrteilsPour(p, cycliste, x), 0, 200, 700),
       basesMinimalesTubeDroit,
       jeuAvantDiagonal,
       jeuCouronne,
@@ -423,6 +433,8 @@
     ...PRESETS.velo32,
     nom: '32" titane — fourche ENVE',
     riseCintre: 0, longueurDouille: DOUILLE_MINI,
+    // Reach raccourci au plus court sans chevauchement des orteils (pointure 43), en gardant ~5 mm de marge
+    reach: 426,
     fourche: 'enve-mountain-boost', adaptationFourche: 'stack', offsetFourche: 52,
     avantFourche: { stack: PRESETS.velo32.stack, longueurDouille: PRESETS.velo32.longueurDouille, offsetFourche: PRESETS.velo32.offsetFourche },
   });
@@ -456,7 +468,7 @@
   const api = {
     FOURCHES, ajusterPourFourche, DOUILLE_MINI,
     GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, calculer, jeuPneuTubeSelle,
-    lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, diametreExterieur, distancePointDroite, ROUES, PRESETS };
+    margeOrteilsPour, lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Geometrie = api;

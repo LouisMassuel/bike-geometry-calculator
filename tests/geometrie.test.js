@@ -144,3 +144,13 @@ test('projet 32" ENVE : préréglage cohérent avec la fourche', () => {
   assert.equal(p.riseCintre, 0);
   assert.equal(r.alertes.filter((a) => a.includes('Douille')).length, 0);
 });
+
+test('reach minimal sans chevauchement des orteils', () => {
+  const p = PRESETS.velo32Enve;
+  const { cotes } = calculer(p);
+  // Au reach minimal, la marge orteils est nulle ; le projet garde ~5 mm et les mêmes angles
+  proche(calculer({ ...p, reach: cotes.reachMinimalOrteils }).cotes.margeOrteils, 0, 0.01, 'marge au reach minimal');
+  assert.ok(cotes.margeOrteils >= 4 && cotes.margeOrteils <= 7);
+  assert.equal(p.angleDirection, PRESETS.velo32.angleDirection);
+  assert.equal(p.angleSelle, PRESETS.velo32.angleSelle);
+});

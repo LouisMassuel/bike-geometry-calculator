@@ -52,6 +52,7 @@
     ['reculSelle', 'Recul de selle', 'mm'],
     ['margeOrteils', 'Marge orteils ↔ pneu avant (en braquant)', 'mm'],
     ['margeAxePedale', 'Marge axe pédale ↔ pneu avant', 'mm'],
+    ['reachMinimalOrteils', 'Reach minimal sans chevauchement des orteils', 'mm'],
     ['jeuArriereTubeSelle', 'Jeu pneu arrière ↔ tube de selle', 'mm'],
     ['flecheMinimale', 'Courbure (flèche) minimale du tube de selle', 'mm'],
     ['basesMinimalesTubeDroit', 'Bases minimales avec tube droit', 'mm'],
