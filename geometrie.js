@@ -460,6 +460,9 @@
     riseCintre: 0, longueurDouille: DOUILLE_MINI,
     // Reach raccourci au plus court sans chevauchement des orteils (pointure 43), en gardant ~5 mm de marge
     reach: 426,
+    // Choix 4 « vélo court et vif » : tube de selle allongé pour monter la partie droite
+    // (150 mm pour la tige) au-dessus du pneu, bas du tube cintré, bases les plus courtes possibles
+    longueurTubeSelle: 480, partieDroiteTubeSelle: 150, flecheCintrage: 28, bases: 455,
     fourche: 'enve-mountain-boost', adaptationFourche: 'stack', offsetFourche: 52,
     avantFourche: { stack: PRESETS.velo32.stack, longueurDouille: PRESETS.velo32.longueurDouille, offsetFourche: PRESETS.velo32.offsetFourche },
   });

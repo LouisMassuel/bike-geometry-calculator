@@ -173,3 +173,11 @@ test('reach minimal sans chevauchement des orteils', () => {
   assert.equal(p.angleDirection, PRESETS.velo32.angleDirection);
   assert.equal(p.angleSelle, PRESETS.velo32.angleSelle);
 });
+
+test('projet 32" ENVE : roue arrière dégagée avec une partie droite de 150 mm pour la tige', () => {
+  const p = PRESETS.velo32Enve;
+  const r = calculer(p);
+  assert.ok(r.cotes.jeuArriereTubeSelle >= p.jeuPneuMini);
+  assert.equal(r.cotes.partieDroite, 150);
+  assert.equal(r.alertes.length, 0);
+});
