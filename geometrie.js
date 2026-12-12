@@ -417,10 +417,12 @@
     },
   };
 
-  // Mon 32" avec la fourche ENVE Mountain Boost : offset 52, douille gardée, stack adapté
+  // Mon 32" avec la fourche ENVE Mountain Boost : offset 52, cintre plat,
+  // douille au minimum conseillé (90 mm) pour garder le stack le plus bas possible
   PRESETS.velo32Enve = ajusterPourFourche({
     ...PRESETS.velo32,
     nom: '32" titane — fourche ENVE',
+    riseCintre: 0, longueurDouille: DOUILLE_MINI,
     fourche: 'enve-mountain-boost', adaptationFourche: 'stack', offsetFourche: 52,
     avantFourche: { stack: PRESETS.velo32.stack, longueurDouille: PRESETS.velo32.longueurDouille, offsetFourche: PRESETS.velo32.offsetFourche },
   });

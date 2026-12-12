@@ -139,5 +139,8 @@ test('projet 32" ENVE : préréglage cohérent avec la fourche', () => {
   assert.deepEqual(ajusterPourFourche(p), p);
   const r = calculer(p);
   proche(r.cotes.axeCouronne, 492, 0.2, 'A2C ENVE offset 52');
-  assert.equal(p.longueurDouille, PRESETS.velo32.longueurDouille);
+  const { DOUILLE_MINI } = require('../geometrie.js');
+  assert.equal(p.longueurDouille, DOUILLE_MINI);
+  assert.equal(p.riseCintre, 0);
+  assert.equal(r.alertes.filter((a) => a.includes('Douille')).length, 0);
 });
