@@ -156,3 +156,11 @@ button:disabled { opacity: .5; cursor: default; }
 .journal li { padding: .3rem .6rem; border-radius: 6px; margin-bottom: .25rem; font-variant-numeric: tabular-nums; }
 .journal .ok { background: var(--surface); }
 .journal .erreur { background: var(--alerte-fond); color: var(--alerte-texte); }
+
+/* Sans référence : on ne montre que mon projet, en trait plein */
+.sans-reference .avec-reference,
+.sans-reference #saisie tr > :nth-child(2),
+.sans-reference #resultats tr > :nth-child(2),
+.sans-reference #resultats tr > :nth-child(4) { display: none; }
+.sans-reference .geo-b { stroke-dasharray: none; }
+.sans-reference .pastille-b { background: var(--couleur-b); }

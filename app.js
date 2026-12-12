@@ -98,14 +98,15 @@
         (groupes[p.groupe] ||= []).push([k, p]);
       }
       const plat = Object.keys(groupes).length === 1;
-      sel.innerHTML = '<option value="">Personnalisé</option>' +
+      sel.innerHTML = (g === 'a' ? '<option value="aucune">Aucune (mon projet seul)</option>' : '') +
+        '<option value="">Personnalisé</option>' +
         Object.entries(groupes).map(([groupe, liste]) => {
           const options = liste.map(([k, p]) => `<option value="${k}">${echapper(p.nom)}</option>`).join('');
           return plat ? options : `<optgroup label="${echapper(groupe)}">${options}</optgroup>`;
         }).join('');
       sel.addEventListener('change', () => {
-        if (!sel.value) return;
-        etat[g] = structuredClone(PRESETS[sel.value]);
+        if (g === 'a') etat.sansReference = sel.value === 'aucune';
+        if (sel.value && sel.value !== 'aucune') etat[g] = structuredClone(PRESETS[sel.value]);
         rafraichir(true);
       });
 
@@ -150,7 +151,7 @@
 
     const zone = $('#alertes');
     const liste = [
-      ...ra.alertes.map((t) => [etat.a.nom, t]),
+      ...(etat.sansReference ? [] : ra.alertes.map((t) => [etat.a.nom, t])),
       ...rb.alertes.map((t) => [etat.b.nom, t]),
     ];
     zone.innerHTML = liste.length
@@ -178,25 +179,26 @@
   }
 
   function afficherSchema(ra, rb) {
-    const tous = [ra, rb];
+    // Tous les vélos sont posés sur le même sol : celui de la référence, ou de B s'il est seul
+    const avecRef = !etat.sansReference;
+    const sol = avecRef ? ra.points.solY : rb.points.solY;
+    const velos = (avecRef ? [[ra, 'geo-a']] : []).concat([[rb, 'geo-b']])
+      .map(([r, classe]) => ({ r, classe, dy: sol - r.points.solY }));
     const xs = [], ys = [];
-    for (const r of tous) {
+    for (const { r, dy } of velos) {
       const P = r.points;
       xs.push(P.axeArriere.x - P.rayon, P.axeAvant.x + P.rayon);
-      ys.push(P.solY, P.selle.y, P.cintre.y, P.axeAvant.y + P.rayon);
+      ys.push(P.selle.y + dy, P.cintre.y + dy, P.axeAvant.y + P.rayon + dy);
     }
-    // Les deux vélos sont posés sur le même sol : on aligne le sol de B sur celui de A
-    const decalage = ra.points.solY - rb.points.solY;
     const minX = Math.min(...xs) - 40, maxX = Math.max(...xs) + 40;
-    const maxY = Math.max(...ys) + Math.abs(decalage) + 40;
-    const minY = Math.min(ra.points.solY) - 30;
-    const sol = ra.points.solY;
+    const maxY = Math.max(...ys) + 40;
+    const minY = sol - 30;
+    const titre = avecRef ? 'Superposition des deux géométries, posées sur le même sol' : 'Géométrie de mon projet';
     $('#schema').innerHTML = `
       <svg viewBox="${minX} ${-maxY} ${maxX - minX} ${maxY - minY}" role="img" aria-labelledby="schema-titre">
-        <title id="schema-titre">Superposition des deux géométries, posées sur le même sol</title>
+        <title id="schema-titre">${titre}</title>
         <line class="sol" x1="${minX}" y1="${-sol}" x2="${maxX}" y2="${-sol}"/>
-        ${trace(ra, 'geo-a')}
-        <g transform="translate(0 ${-decalage})">${trace(rb, 'geo-b')}</g>
+        ${velos.map(({ r, classe, dy }) => `<g transform="translate(0 ${-dy})">${trace(r, classe)}</g>`).join('')}
       </svg>`;
   }
 
@@ -209,7 +211,7 @@
       const h = location.hash.slice(1);
       if (!h) return;
       const d = JSON.parse(decodeURIComponent(escape(atob(h))));
-      if (d.a && d.b) { etat.a = { ...PRESETS.bootzipper, ...d.a }; etat.b = { ...PRESETS.velo32, ...d.b }; }
+      if (d.a && d.b) { etat.a = { ...PRESETS.bootzipper, ...d.a }; etat.b = { ...PRESETS.velo32, ...d.b }; etat.sansReference = !!d.sansReference; }
     } catch (e) { /* lien invalide : on garde les valeurs par défaut */ }
   }
 
@@ -242,6 +244,7 @@
         if (!d.a || !d.b) throw new Error();
         etat.a = { ...PRESETS.bootzipper, ...d.a };
         etat.b = { ...PRESETS.velo32, ...d.b };
+        etat.sansReference = !!d.sansReference;
         rafraichir(true);
         annoncer('Fichier importé.');
       } catch (err) { annoncer('Fichier invalide.'); }
@@ -270,7 +273,7 @@
       if (!texte.trim()) return;
       const r = window.Commandes.appliquer(texte, etat);
       if (r.modifie) {
-        historique.push(structuredClone(etat));
+        historique.push(structuredClone({ a: etat.a, b: etat.b }));
         etat.a = r.etat.a;
         etat.b = r.etat.b;
         rafraichir(true);
@@ -314,7 +317,9 @@
     $('#titre-a').textContent = etat.a.nom || 'A';
     $('#titre-b').textContent = etat.b.nom || 'B';
     // La liste affiche le vélo de référence tant que ses cotes n'ont pas été modifiées
-    for (const g of ['a', 'b']) $(`#preset-${g}`).value = referenceDe(etat[g]);
+    $('#preset-a').value = etat.sansReference ? 'aucune' : referenceDe(etat.a);
+    $('#preset-b').value = referenceDe(etat.b);
+    document.body.classList.toggle('sans-reference', !!etat.sansReference);
     document.querySelectorAll('.nom-a').forEach((e) => { e.textContent = etat.a.nom || 'A'; });
     document.querySelectorAll('.nom-b').forEach((e) => { e.textContent = etat.b.nom || 'B'; });
     afficherResultats(ra, rb);
