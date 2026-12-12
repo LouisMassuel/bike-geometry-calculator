@@ -113,7 +113,20 @@ input, select, button {
 .etiquette { display: block; font-weight: 700; font-size: .9rem; }
 #saisie thead th:nth-child(2) .etiquette { color: var(--couleur-a); }
 #saisie thead th:nth-child(3) .etiquette { color: var(--couleur-b); }
-select.preset { font-weight: 600; }
+/* Choix des vélos, en haut de page */
+.choix {
+  display: flex; align-items: end; gap: 1rem; flex-wrap: wrap;
+  margin-top: 1.25rem; padding: 1rem; background: var(--surface);
+  border: 1px solid var(--bordure); border-radius: var(--rayon);
+}
+.choix-velo { flex: 1 1 260px; }
+.choix-velo label { display: block; font-weight: 700; margin-bottom: .3rem; }
+.choix-a label { color: var(--couleur-a); }
+.choix-b label { color: var(--couleur-b); }
+.choix select { width: 100%; font-weight: 600; font-size: 1.05rem; padding: .5rem .6rem; }
+.choix-a select { border-left: 4px solid var(--couleur-a); }
+.choix-b select { border-left: 4px solid var(--couleur-b); }
+.versus { color: var(--texte-doux); padding-bottom: .6rem; }
 #saisie thead th:nth-child(2) .nom { border-left: 4px solid var(--couleur-a); font-weight: 600; }
 #saisie thead th:nth-child(3) .nom { border-left: 4px solid var(--couleur-b); font-weight: 600; }
 

@@ -1,7 +1,7 @@
 /* app.js — interface du calculateur. Dépend de geometrie.js (variable globale Geometrie). */
 (function () {
   'use strict';
-  const { calculer, diametreExterieur, ROUES, PRESETS } = window.Geometrie;
+  const { calculer, diametreExterieur, ROUES, PRESETS, GROUPE_PROJETS } = window.Geometrie;
 
   // Champs saisis : [clé, libellé, unité, pas]
   const CHAMPS = [
@@ -91,13 +91,18 @@
 
     for (const g of ['a', 'b']) {
       const sel = $(`#preset-${g}`);
+      // Colonne A : vélos de référence ; colonne B : mes projets
       const groupes = {};
-      for (const [k, p] of Object.entries(PRESETS)) (groupes[p.groupe] ||= []).push([k, p]);
+      for (const [k, p] of Object.entries(PRESETS)) {
+        if ((p.groupe === GROUPE_PROJETS) !== (g === 'b')) continue;
+        (groupes[p.groupe] ||= []).push([k, p]);
+      }
+      const plat = Object.keys(groupes).length === 1;
       sel.innerHTML = '<option value="">Personnalisé</option>' +
-        Object.entries(groupes).map(([groupe, liste]) =>
-          `<optgroup label="${echapper(groupe)}">` +
-          liste.map(([k, p]) => `<option value="${k}">${echapper(p.nom)}</option>`).join('') +
-          '</optgroup>').join('');
+        Object.entries(groupes).map(([groupe, liste]) => {
+          const options = liste.map(([k, p]) => `<option value="${k}">${echapper(p.nom)}</option>`).join('');
+          return plat ? options : `<optgroup label="${echapper(groupe)}">${options}</optgroup>`;
+        }).join('');
       sel.addEventListener('change', () => {
         if (!sel.value) return;
         etat[g] = structuredClone(PRESETS[sel.value]);
@@ -241,10 +246,6 @@
         annoncer('Fichier importé.');
       } catch (err) { annoncer('Fichier invalide.'); }
       e.target.value = '';
-    });
-    $('#btn-echanger').addEventListener('click', () => {
-      [etat.a, etat.b] = [etat.b, etat.a];
-      rafraichir(true);
     });
   }
 

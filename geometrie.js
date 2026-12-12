@@ -176,6 +176,8 @@
     { nom: '32 × 2.4', bsd: 686, largeur: 2.4 },
   ];
 
+  const GROUPE_PROJETS = 'Mes projets';
+
   /*
    * Vélos de référence. Chaque entrée a un `groupe` (le modèle) pour la liste déroulante.
    * Pour en ajouter un : copier une entrée, changer les cotes, et indiquer la source.
@@ -198,7 +200,7 @@
       hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
     },
     velo32: {
-      groupe: 'Mes projets',
+      groupe: GROUPE_PROJETS,
       nom: '32" titane — départ',
       diametreRoue: Math.round(diametreExterieur(686, 2.4)),
       reach: 440, stack: 600,
@@ -239,7 +241,7 @@
     };
   }
 
-  const api = { calculer, diametreExterieur, distancePointDroite, ROUES, PRESETS };
+  const api = { GROUPE_PROJETS, calculer, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Geometrie = api;

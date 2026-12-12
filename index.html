@@ -14,6 +14,18 @@
   </header>
 
   <main id="contenu">
+    <section class="choix" aria-label="Vélos comparés">
+      <div class="choix-velo choix-a">
+        <label for="preset-a">Référence</label>
+        <select id="preset-a" class="preset"></select>
+      </div>
+      <span class="versus" aria-hidden="true">vs</span>
+      <div class="choix-velo choix-b">
+        <label for="preset-b">Mon projet</label>
+        <select id="preset-b" class="preset"></select>
+      </div>
+    </section>
+
     <section class="schema-zone" aria-labelledby="h-schema">
       <h2 id="h-schema">Schéma</h2>
       <p class="legende">
@@ -54,8 +66,6 @@
               <td></td>
               <th scope="col">
                 <span id="titre-a" class="visuellement-cache">A</span>
-                <label class="etiquette" for="preset-a">Vélo A</label>
-                <select id="preset-a" class="preset"></select>
                 <label class="visuellement-cache" for="nom-a">Nom de la géométrie A</label>
                 <input id="nom-a" class="nom" type="text">
                 <label class="visuellement-cache" for="roue-a">Taille de roue pour A</label>
@@ -63,8 +73,6 @@
               </th>
               <th scope="col">
                 <span id="titre-b" class="visuellement-cache">B</span>
-                <label class="etiquette" for="preset-b">Vélo B</label>
-                <select id="preset-b" class="preset"></select>
                 <label class="visuellement-cache" for="nom-b">Nom de la géométrie B</label>
                 <input id="nom-b" class="nom" type="text">
                 <label class="visuellement-cache" for="roue-b">Taille de roue pour B</label>
@@ -88,7 +96,6 @@
           <button id="btn-partager" type="button">Copier le lien</button>
           <button id="btn-exporter" type="button">Exporter en JSON</button>
           <button id="btn-importer" type="button">Importer un JSON</button>
-          <button id="btn-echanger" type="button">Échanger A et B</button>
           <input id="fichier" type="file" accept="application/json,.json" hidden>
           <span id="statut" role="status" aria-live="polite"></span>
         </div>
