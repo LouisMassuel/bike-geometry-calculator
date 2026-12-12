@@ -12,7 +12,7 @@ Fait en HTML, CSS et JavaScript, sans dépendance ni étape de build.
 - tube horizontal effectif et sa pente
 - reach et stack au cintre, drop et distance selle → cintre, recul de selle
 - marge entre l'axe de pédale et le pneu avant
-- jeu entre le pneu arrière et un tube de selle droit, et cintrage nécessaire du tube
+- jeu entre le pneu arrière et le tube de selle (droit ou cintré), courbure minimale et bases minimales pour dégager la roue
 - jeu entre le pneu avant et le tube diagonal, selon l'attache sur la douille
 
 Des alertes s'affichent quand un pneu touche le cadre ou quand la fourche ne peut pas loger la roue.
@@ -25,6 +25,16 @@ Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 - choisir une taille de roue (27.5, 29, 32") pour remplir le diamètre
 - copier un lien qui contient les deux géométries
 - exporter et importer les géométries en JSON
+
+## Dégager la roue arrière
+
+Au-dessus du tableau, trois réglages agissent sur « Mon projet » :
+
+- **Courbure du tube de selle** : la flèche, en mm, dont le bas du tube se cintre vers l'avant. Le boîtier et le haut du tube ne bougent pas ; le creux maximal se place en face du pneu (courbe en sin², sans cassure).
+- **Longueur des bases**, avec − et + (pas de 5 mm).
+- **Angle du tube de selle**, avec − et + (pas de 0,5°).
+
+Le bilan dessous donne le jeu entre le pneu et le tube, et, si la roue touche, la courbure minimale ou les bases minimales avec un tube droit pour obtenir le jeu souhaité.
 
 ## Commandes texte
 
@@ -39,6 +49,7 @@ Au lieu de modifier les champs un par un, tu peux écrire ce que tu veux changer
 | `angle potence = -6` | « = » force une valeur absolue, même négative |
 | `B roue 32x2.4` | remplit le diamètre de roue estimé (26, 27.5, 29, 32) |
 | `B roue 830` | diamètre de roue en mm |
+| `B courbure 35` | courbure (flèche) du tube de selle en mm |
 | `copier A dans B`, `échanger`, `charger B 32`, `B nom Mon vélo` | actions sur les géométries |
 
 Les lignes non comprises restent dans le champ pour être corrigées, et **Annuler la dernière modification** revient en arrière. Les cotes se reconnaissent par leur nom ou un raccourci (`ha`, `sa`, `cs`, `drop`, `offset`, `entretoises`, `rise`…) : la liste complète est dans `commandes.js`.
@@ -74,7 +85,8 @@ tests/            tests du moteur (node --test)
 
 - Repère centré sur le boîtier, x vers l'avant, y vers le haut, en millimètres.
 - Même diamètre de roue à l'avant et à l'arrière, vélo posé à plat.
-- Fourche rigide, roue avant droite, tubes droits.
+- Fourche rigide, roue avant droite. Tubes droits, sauf le bas du tube de selle s'il est cintré.
+- Les dégagements sont mesurés en vue de côté : la largeur du pneu entre les bases n'est pas vérifiée.
 - Tige de selle sans recul.
 
 ## Licence

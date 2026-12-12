@@ -35,6 +35,7 @@
    * @property {number} bases               longueur des bases, BB → axe arrière (mm)
    * @property {number} dropBoitier         hauteur des axes au-dessus du BB (mm)
    * @property {number} longueurTubeSelle   longueur du tube de selle, centre-haut (mm)
+   * @property {number} [flecheCintrage]    courbure du bas du tube de selle vers l'avant (mm, 0 = droit)
    * @property {number} attacheDiagonal     attache du tube diagonal sous le haut de la douille (mm)
    * @property {number} hauteurSousPotence  cuvette haute + entretoises + ½ hauteur potence (mm)
    * @property {number} longueurPotence     (mm)
@@ -53,6 +54,65 @@
   }
 
   const ajoute = (P, v, k) => ({ x: P.x + v.x * k, y: P.y + v.y * k });
+
+  /*
+   * Tube de selle cintré.
+   * Le bas du tube s'écarte vers l'avant de la ligne de l'angle de selle selon
+   * écart(s) = flèche × sin²(π·s / L), pour s de 0 (boîtier) à L, puis redevient droit.
+   * La courbe part du boîtier et rejoint la ligne sans cassure (tangentes continues).
+   * L = 2 × la position, le long du tube, du point le plus proche de l'axe arrière :
+   * le creux maximal tombe donc pile en face du pneu.
+   */
+  const PAS_COURBE = 60;
+
+  function lignesTubeSelle(axeArriere, angleSelleDeg, longueurTube, fleche) {
+    const sa = rad(angleSelleDeg);
+    const dir = { x: -Math.cos(sa), y: Math.sin(sa) };   // le long du tube, vers le haut
+    const versAvant = { x: Math.sin(sa), y: Math.cos(sa) };
+    const s0 = axeArriere.x * dir.x + axeArriere.y * dir.y;
+    const L = Math.min(Math.max(2 * s0, 100), longueurTube);
+    const pts = [];
+    for (let i = 0; i <= PAS_COURBE; i++) {
+      const s = (L * i) / PAS_COURBE;
+      const e = fleche * Math.sin((Math.PI * s) / L) ** 2;
+      pts.push({ x: dir.x * s + versAvant.x * e, y: dir.y * s + versAvant.y * e });
+    }
+    pts.push({ x: dir.x * longueurTube, y: dir.y * longueurTube });
+    return pts;
+  }
+
+  /** Distance d'un point P au segment [A, B]. */
+  function distancePointSegment(P, A, B) {
+    const dx = B.x - A.x, dy = B.y - A.y;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / l2)) : 0;
+    return Math.hypot(P.x - (A.x + t * dx), P.y - (A.y + t * dy));
+  }
+
+  function distancePolyligne(P, pts) {
+    let d = Infinity;
+    for (let i = 1; i < pts.length; i++) d = Math.min(d, distancePointSegment(P, pts[i - 1], pts[i]));
+    return d;
+  }
+
+  const axeArriereDe = (bases, drop) => ({ x: -Math.sqrt(Math.max(bases ** 2 - drop ** 2, 0)), y: drop });
+
+  /** Jeu entre le pneu arrière et le tube de selle (négatif = le pneu touche). */
+  function jeuPneuTubeSelle(p, fleche = p.flecheCintrage || 0, bases = p.bases) {
+    const axe = axeArriereDe(bases, p.dropBoitier);
+    return distancePolyligne(axe, lignesTubeSelle(axe, p.angleSelle, p.longueurTubeSelle, fleche)) - p.diametreRoue / 2;
+  }
+
+  /** Plus petite valeur x dans [min, max] telle que f(x) ≥ cible (f croissante), ou NaN. */
+  function chercher(f, cible, min, max) {
+    if (f(min) >= cible) return min;
+    if (f(max) < cible) return NaN;
+    for (let i = 0; i < 40; i++) {
+      const m = (min + max) / 2;
+      if (f(m) >= cible) max = m; else min = m;
+    }
+    return max;
+  }
 
   /**
    * Calcule tous les points et toutes les cotes dérivées d'une géométrie.
@@ -74,10 +134,7 @@
     const couronne = ajoute(basDouille, bas, p.cuvetteBasse);
 
     // Axe arrière
-    const axeArriere = {
-      x: -Math.sqrt(Math.max(p.bases ** 2 - p.dropBoitier ** 2, 0)),
-      y: p.dropBoitier,
-    };
+    const axeArriere = axeArriereDe(p.bases, p.dropBoitier);
 
     // Axe avant : sur l'axe de direction + offset, à la même hauteur que l'arrière
     const t = (p.stack + p.offsetFourche * Math.cos(ha) - p.dropBoitier) / Math.sin(ha);
@@ -95,6 +152,8 @@
     // Tube de selle et selle (tige sans recul)
     const dirSelle = { x: -Math.cos(sa), y: Math.sin(sa) };
     const hautTubeSelle = ajoute(BB, dirSelle, p.longueurTubeSelle);
+    const fleche = p.flecheCintrage || 0;
+    const tubeSelle = lignesTubeSelle(axeArriere, p.angleSelle, p.longueurTubeSelle, fleche);
     const selle = ajoute(BB, dirSelle, p.hauteurSelle);
 
     // Tube diagonal
@@ -110,8 +169,11 @@
     const brideCintre = ajoute(centrePotence, dirPotence, p.longueurPotence);
     const cintre = { x: brideCintre.x, y: brideCintre.y + p.riseCintre };
 
-    // Dégagements (roue droite, tubes droits)
-    const jeuArriereTubeSelle = distancePointDroite(axeArriere, BB, hautTubeSelle) - r;
+    // Dégagements (roue droite)
+    const jeuArriereTubeSelle = distancePolyligne(axeArriere, tubeSelle) - r;
+    // Ce qu'il faudrait pour obtenir le jeu minimal souhaité
+    const flecheMinimale = chercher((f) => jeuPneuTubeSelle(p, f), p.jeuPneuMini, 0, 150);
+    const basesMinimalesTubeDroit = chercher((b) => jeuPneuTubeSelle(p, 0, b), p.jeuPneuMini, p.dropBoitier + 1, 800);
     const jeuAvantDiagonal = distancePointDroite(axeAvant, BB, attacheDiagonal) - r;
     const jeuCouronne = axeCouronne - r; // place sous la couronne, mesurée en approximation
     const distanceBBAxeAvant = Math.hypot(axeAvant.x, axeAvant.y);
@@ -135,14 +197,15 @@
       distanceSelleCintre: Math.hypot(cintre.x - selle.x, cintre.y - selle.y),
       chevauchementPied: distanceBBAxeAvant - r - p.longueurManivelle,
       jeuArriereTubeSelle,
-      cintrageTubeSelle: Math.max(0, p.jeuPneuMini - jeuArriereTubeSelle),
+      flecheMinimale,
+      basesMinimalesTubeDroit,
       jeuAvantDiagonal,
       jeuCouronne,
     };
 
     const points = {
       BB, hautDouille, basDouille, couronne, axeArriere, axeAvant,
-      hautTubeSelle, selle, attacheDiagonal, centrePotence, brideCintre, cintre,
+      hautTubeSelle, tubeSelle, selle, attacheDiagonal, centrePotence, brideCintre, cintre,
       solY, rayon: r,
     };
 
@@ -150,8 +213,11 @@
     if (jeuCouronne < p.jeuPneuMini) {
       alertes.push(`Axe-couronne calculé (${axeCouronne.toFixed(0)} mm) trop court pour la roue : il manque ${(p.jeuPneuMini - jeuCouronne).toFixed(0)} mm sous la couronne. Monte le stack ou raccourcis la douille.`);
     }
-    if (cotes.cintrageTubeSelle > 0) {
-      alertes.push(`Le pneu arrière touche un tube de selle droit : cintrage nécessaire d'environ ${cotes.cintrageTubeSelle.toFixed(0)} mm, ou bases plus longues.`);
+    if (jeuArriereTubeSelle < p.jeuPneuMini) {
+      const pistes = [];
+      if (Number.isFinite(flecheMinimale)) pistes.push(`courbure (flèche) d'au moins ${Math.ceil(flecheMinimale)} mm`);
+      if (Number.isFinite(basesMinimalesTubeDroit)) pistes.push(`bases d'au moins ${Math.ceil(basesMinimalesTubeDroit)} mm avec un tube droit`);
+      alertes.push(`Pneu arrière trop près du tube de selle (${jeuArriereTubeSelle.toFixed(0)} mm de jeu)${pistes.length ? ' : ' + pistes.join(', ou ') : ''}.`);
     }
     if (jeuAvantDiagonal < p.jeuPneuMini) {
       alertes.push(`Pneu avant trop près du tube diagonal (${jeuAvantDiagonal.toFixed(0)} mm) : remonte l'attache sur la douille.`);
@@ -194,7 +260,7 @@
       longueurDouille: 150, cuvetteBasse: 0,
       offsetFourche: 50,
       bases: 432, dropBoitier: 53,
-      longueurTubeSelle: 431,
+      longueurTubeSelle: 431, flecheCintrage: 0,
       attacheDiagonal: 60,
       hauteurSousPotence: 40, longueurPotence: 50, anglePotence: 0, riseCintre: 20,
       hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
@@ -208,7 +274,7 @@
       longueurDouille: 100, cuvetteBasse: 0,
       offsetFourche: 65,
       bases: 445, dropBoitier: 100,
-      longueurTubeSelle: 431,
+      longueurTubeSelle: 431, flecheCintrage: 0,
       attacheDiagonal: 75,
       hauteurSousPotence: 30, longueurPotence: 40, anglePotence: 0, riseCintre: 20,
       hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
@@ -231,7 +297,7 @@
       nom: `Specialized Chisel ${taille} (29")`,
       diametreRoue: 738,
       angleDirection: 68, angleSelle: 74,
-      cuvetteBasse: 0,
+      cuvetteBasse: 0, flecheCintrage: 0,
       offsetFourche: 44,
       bases: 432,
       attacheDiagonal: 60,
@@ -241,7 +307,7 @@
     };
   }
 
-  const api = { GROUPE_PROJETS, calculer, diametreExterieur, distancePointDroite, ROUES, PRESETS };
+  const api = { GROUPE_PROJETS, calculer, jeuPneuTubeSelle, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Geometrie = api;

@@ -46,8 +46,9 @@
     ['distanceSelleCintre', 'Distance selle → cintre', 'mm'],
     ['reculSelle', 'Recul de selle', 'mm'],
     ['chevauchementPied', 'Marge axe pédale ↔ pneu avant', 'mm'],
-    ['jeuArriereTubeSelle', 'Jeu pneu arrière ↔ tube de selle droit', 'mm'],
-    ['cintrageTubeSelle', 'Cintrage du tube de selle nécessaire', 'mm'],
+    ['jeuArriereTubeSelle', 'Jeu pneu arrière ↔ tube de selle', 'mm'],
+    ['flecheMinimale', 'Courbure (flèche) minimale du tube de selle', 'mm'],
+    ['basesMinimalesTubeDroit', 'Bases minimales avec tube droit', 'mm'],
     ['jeuAvantDiagonal', 'Jeu pneu avant ↔ tube diagonal', 'mm'],
     ['jeuCouronne', 'Place sous la couronne', 'mm'],
   ];
@@ -58,7 +59,7 @@
   };
 
   const $ = (s) => document.querySelector(s);
-  const fmt = (v, u) => (u === '°' ? v.toFixed(1) : v.toFixed(0));
+  const fmt = (v, u) => (!Number.isFinite(v) ? '—' : u === '°' ? v.toFixed(1) : v.toFixed(0));
 
   // ---------- Formulaire ----------
   function construireFormulaire() {
@@ -143,7 +144,7 @@
       const va = ra.cotes[cle];
       const vb = rb.cotes[cle];
       const d = vb - va;
-      const signe = Math.abs(d) < 0.05 ? '' : d > 0 ? '+' : '−';
+      const signe = !Number.isFinite(d) || Math.abs(d) < 0.05 ? '' : d > 0 ? '+' : '−';
       return `<tr><th scope="row">${libelle} <span class="unite">${u}</span></th>
         <td>${fmt(va, u)}</td><td>${fmt(vb, u)}</td>
         <td class="delta">${signe}${fmt(Math.abs(d), u)}</td></tr>`;
@@ -169,7 +170,7 @@
     return `<g class="${classe}">
       <g class="roues">${c(P.axeArriere, P.rayon)}${c(P.axeAvant, P.rayon)}</g>
       <g class="cadre">
-        ${l(P.BB, P.axeArriere)}${l(P.axeArriere, P.hautTubeSelle)}${l(P.BB, P.hautTubeSelle)}
+        ${l(P.BB, P.axeArriere)}${l(P.axeArriere, P.hautTubeSelle)}<polyline points="${P.tubeSelle.map((q) => `${q.x},${-q.y}`).join(' ')}"/>
         ${l(P.hautTubeSelle, P.hautDouille)}${l(P.BB, P.attacheDiagonal)}${l(P.hautDouille, P.basDouille)}
       </g>
       <g class="fourche">${l(P.couronne, P.axeAvant)}</g>
@@ -252,6 +253,52 @@
     });
   }
 
+  // ---------- Dégager la roue arrière (mon projet) ----------
+  const REGLAGES = {
+    bases: { pas: 5, min: 350, max: 600 },
+    angleSelle: { pas: 0.5, min: 65, max: 80 },
+  };
+
+  function brancherDegagement() {
+    const fleche = $('#fleche');
+    fleche.addEventListener('input', () => {
+      etat.b.flecheCintrage = +fleche.value;
+      rafraichir(true);
+    });
+    document.querySelectorAll('.stepper').forEach((bloc) => {
+      const cle = bloc.dataset.cle;
+      const { pas, min, max } = REGLAGES[cle];
+      const champ = bloc.querySelector('input');
+      const fixer = (v) => {
+        if (!Number.isFinite(v)) return;
+        etat.b[cle] = Math.min(max, Math.max(min, Math.round(v / pas) * pas));
+        rafraichir(true);
+      };
+      bloc.querySelector('.moins').addEventListener('click', () => fixer(etat.b[cle] - pas));
+      bloc.querySelector('.plus').addEventListener('click', () => fixer(etat.b[cle] + pas));
+      champ.addEventListener('change', () => fixer(parseFloat(champ.value)));
+    });
+  }
+
+  function afficherDegagement(rb) {
+    const f = etat.b.flecheCintrage || 0;
+    $('#fleche').value = f;
+    $('#fleche').setAttribute('aria-valuetext', `${f} millimètres`);
+    $('#fleche-valeur').textContent = f;
+    $('#stepper-bases').value = +etat.b.bases.toFixed(1);
+    $('#stepper-angleSelle').value = +etat.b.angleSelle.toFixed(2);
+    const c = rb.cotes;
+    const ok = c.jeuArriereTubeSelle >= etat.b.jeuPneuMini;
+    const pistes = [];
+    if (!ok && Number.isFinite(c.flecheMinimale)) pistes.push(`courbure d'au moins <strong>${Math.ceil(c.flecheMinimale)} mm</strong>`);
+    if (!ok && Number.isFinite(c.basesMinimalesTubeDroit)) pistes.push(`bases d'au moins <strong>${Math.ceil(c.basesMinimalesTubeDroit)} mm</strong> avec un tube droit`);
+    $('#bilan-degagement').className = `bilan ${ok ? 'bilan-ok' : 'bilan-ko'}`;
+    $('#bilan-degagement').innerHTML =
+      `<span aria-hidden="true">${ok ? '✓' : '✗'}</span> Jeu pneu ↔ tube de selle : <strong>${c.jeuArriereTubeSelle.toFixed(0)} mm</strong> ` +
+      `(minimum souhaité ${etat.b.jeuPneuMini} mm)` +
+      (ok ? ' — la roue passe.' : ` — il faut une ${pistes.join(', ou des ')}.`);
+  }
+
   // ---------- Commandes texte ----------
   const historique = [];
 
@@ -303,7 +350,7 @@
 
   /** Clé du vélo de référence dont les cotes sont identiques, ou '' si personnalisé. */
   function referenceDe(geo) {
-    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]);
+    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]).concat('flecheCintrage');
     const trouve = Object.entries(PRESETS).find(([, p]) =>
       cles.every((k) => Math.abs(p[k] - geo[k]) < 1e-9));
     return trouve ? trouve[0] : '';
@@ -323,6 +370,7 @@
     document.querySelectorAll('.nom-a').forEach((e) => { e.textContent = etat.a.nom || 'A'; });
     document.querySelectorAll('.nom-b').forEach((e) => { e.textContent = etat.b.nom || 'B'; });
     afficherResultats(ra, rb);
+    afficherDegagement(rb);
     afficherSchema(ra, rb);
     history.replaceState(null, '', `#${encoder()}`);
   }
@@ -331,5 +379,6 @@
   construireFormulaire();
   brancherActions();
   brancherCommandes();
+  brancherDegagement();
   rafraichir(true);
 })();

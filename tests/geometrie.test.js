@@ -33,10 +33,26 @@ test('plus de stack = axe-couronne plus long', () => {
   assert.ok(haut > base);
 });
 
-test('32" : signale le cintrage du tube de selle', () => {
-  const r = calculer(PRESETS.velo32);
-  assert.ok(r.cotes.cintrageTubeSelle > 0);
-  assert.ok(r.alertes.some((a) => a.includes('cintrage')));
+test('32" : le pneu touche un tube droit, la courbure minimale le dégage', () => {
+  const p = PRESETS.velo32;
+  const r = calculer(p);
+  assert.ok(r.cotes.jeuArriereTubeSelle < p.jeuPneuMini);
+  assert.ok(r.alertes.some((a) => a.includes('tube de selle')));
+  // Avec la courbure minimale calculée, on obtient le jeu souhaité et plus d'alerte
+  const f = Math.ceil(r.cotes.flecheMinimale);
+  const corrige = calculer({ ...p, flecheCintrage: f });
+  assert.ok(corrige.cotes.jeuArriereTubeSelle >= p.jeuPneuMini);
+  assert.ok(!corrige.alertes.some((a) => a.includes('tube de selle')));
+  // Idem avec les bases minimales et un tube droit
+  const b = Math.ceil(r.cotes.basesMinimalesTubeDroit);
+  assert.ok(calculer({ ...p, bases: b }).cotes.jeuArriereTubeSelle >= p.jeuPneuMini);
+});
+
+test('la courbure ne déplace ni le boîtier ni le haut du tube de selle', () => {
+  const { points } = calculer({ ...PRESETS.velo32, flecheCintrage: 40 });
+  const t = points.tubeSelle;
+  proche(Math.hypot(t[0].x, t[0].y), 0, 1e-9, 'départ au boîtier');
+  proche(t[t.length - 1].x, points.hautTubeSelle.x, 1e-9, 'haut du tube');
 });
 
 test('diamètre extérieur estimé', () => {

@@ -29,6 +29,7 @@
     longueurDouille: ['longueur de douille', 'mm', 'longueur de douille', 'longueur douille', 'douille', 'tube de direction'],
     bases: ['bases', 'mm', 'bases', 'base', 'chainstay', 'cs'],
     dropBoitier: ['drop du boîtier', 'mm', 'drop du boitier', 'drop boitier', 'bb drop', 'drop'],
+    flecheCintrage: ['courbure du tube de selle', 'mm', 'courbure du tube de selle', 'courbure tube de selle', 'cintrage du tube de selle', 'courbure', 'cintrage', 'fleche'],
     longueurTubeSelle: ['tube de selle', 'mm', 'longueur du tube de selle', 'longueur tube de selle', 'tube de selle', 'tube selle'],
     attacheDiagonal: ['attache du diagonal', 'mm', 'attache du tube diagonal', 'attache du diagonal', 'attache diagonal', 'attache', 'diagonal'],
     diametreRoue: ['diamètre de roue', 'mm', 'diametre de roue', 'diametre roue', 'diametre'],

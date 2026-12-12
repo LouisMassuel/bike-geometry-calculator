@@ -67,3 +67,8 @@ test('charger un vélo de référence par son nom', () => {
   const { etat } = appliquer('charger B chisel L', depart());
   assert.equal(etat.b.nom, PRESETS.chiselL.nom);
 });
+
+test('courbure du tube de selle', () => {
+  const { etat } = appliquer('B courbure 35', depart());
+  assert.equal(etat.b.flecheCintrage, 35);
+});

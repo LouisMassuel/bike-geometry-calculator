@@ -64,12 +64,12 @@ header p, .notes { color: var(--texte-doux); }
   padding: .5rem;
 }
 #schema svg { width: 100%; height: auto; max-height: 460px; display: block; }
-#schema line, #schema circle { fill: none; vector-effect: non-scaling-stroke; }
+#schema line, #schema circle, #schema polyline { fill: none; vector-effect: non-scaling-stroke; }
 #schema .sol { stroke: var(--texte-doux); stroke-width: 1; }
 .geo-a { stroke: var(--couleur-a); }
 .geo-b { stroke: var(--couleur-b); stroke-dasharray: 6 4; }
 #schema .roues circle { stroke-width: 1.5; }
-#schema .cadre line { stroke-width: 4; stroke-linecap: round; }
+#schema .cadre line, #schema .cadre polyline { stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 #schema .fourche line, #schema .pilotage line { stroke-width: 2.5; stroke-linecap: round; }
 #schema .points circle { fill: currentColor; stroke: none; }
 .geo-a .points { color: var(--couleur-a); }
@@ -164,3 +164,23 @@ button:disabled { opacity: .5; cursor: default; }
 .sans-reference #resultats tr > :nth-child(4) { display: none; }
 .sans-reference .geo-b { stroke-dasharray: none; }
 .sans-reference .pastille-b { background: var(--couleur-b); }
+
+/* Divider */
+.divider { border: 0; border-top: 1px solid var(--bordure); margin: 2rem 0 0; }
+
+/* Dégager la roue arrière */
+.sous-titre { color: var(--couleur-b); font-weight: 600; }
+.degagement label { font-weight: 600; display: block; margin-bottom: .35rem; }
+.reglage-large { width: 100%; }
+.curseur { display: flex; align-items: center; gap: .75rem; }
+.curseur input[type="range"] { flex: 1; accent-color: var(--couleur-b); height: 2rem; }
+.curseur output { font-size: 1.4rem; font-weight: 700; min-width: 2.5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.reglages-ligne { display: flex; flex-wrap: wrap; gap: 2rem; margin-top: 1rem; }
+.stepper { display: inline-flex; align-items: stretch; }
+.stepper input { width: 6rem; text-align: center; border-radius: 0; border-left: 0; border-right: 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.stepper button { width: 2.75rem; font-size: 1.25rem; line-height: 1; }
+.stepper .moins { border-radius: 6px 0 0 6px; }
+.stepper .plus { border-radius: 0 6px 6px 0; }
+.bilan { margin: 1.25rem 0 0; padding: .6rem .9rem; border-radius: var(--rayon); }
+.bilan-ok { background: var(--surface); }
+.bilan-ko { background: var(--alerte-fond); color: var(--alerte-texte); }

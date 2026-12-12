@@ -57,6 +57,44 @@
       <ul id="journal" class="journal" role="status" aria-live="polite"></ul>
     </section>
 
+    <hr class="divider">
+
+    <section class="degagement" aria-labelledby="h-degagement">
+      <h2 id="h-degagement">Dégager la roue arrière <span class="sous-titre">— mon projet</span></h2>
+
+      <div class="reglage-large">
+        <label for="fleche">Courbure du tube de selle <span class="unite">(flèche vers l'avant, en mm)</span></label>
+        <div class="curseur">
+          <input type="range" id="fleche" min="0" max="80" step="1" value="0" aria-describedby="fleche-aide">
+          <output for="fleche" id="fleche-valeur" aria-hidden="true">0</output><span class="unite" aria-hidden="true">mm</span>
+        </div>
+        <p id="fleche-aide" class="aide">0 = tube droit. Le bas du tube se cintre vers l'avant, le haut et le boîtier ne bougent pas.</p>
+      </div>
+
+      <div class="reglages-ligne">
+        <div class="reglage">
+          <label for="stepper-bases">Longueur des bases <span class="unite">mm</span></label>
+          <div class="stepper" data-cle="bases">
+            <button type="button" class="moins" aria-label="Raccourcir les bases de 5 mm">−</button>
+            <input type="number" id="stepper-bases" step="5" inputmode="decimal">
+            <button type="button" class="plus" aria-label="Allonger les bases de 5 mm">+</button>
+          </div>
+        </div>
+        <div class="reglage">
+          <label for="stepper-angleSelle">Angle du tube de selle <span class="unite">°</span></label>
+          <div class="stepper" data-cle="angleSelle">
+            <button type="button" class="moins" aria-label="Coucher le tube de selle de 0,5°">−</button>
+            <input type="number" id="stepper-angleSelle" step="0.5" inputmode="decimal">
+            <button type="button" class="plus" aria-label="Redresser le tube de selle de 0,5°">+</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="bilan-degagement" class="bilan" role="status" aria-live="polite"></p>
+    </section>
+
+    <hr class="divider">
+
     <div class="colonnes">
       <section aria-labelledby="h-saisie">
         <h2 id="h-saisie">Cotes</h2>
@@ -106,7 +144,7 @@
       <h2 id="h-notes">Hypothèses de calcul</h2>
       <ul>
         <li>Vélo posé à plat : l'axe-couronne de la fourche est <em>calculé</em> pour que les deux axes soient à la même hauteur.</li>
-        <li>Tubes droits et roue avant dans l'axe. Le jeu pneu arrière ↔ tube de selle indique de combien cintrer le bas du tube.</li>
+        <li>Roue avant dans l'axe. Le tube de selle peut être cintré vers l'avant ; le jeu avec le pneu arrière est mesuré en vue de côté, sans tenir compte de la largeur du pneu.</li>
         <li>Tige de selle sans recul : la selle est sur la ligne de l'angle de selle.</li>
         <li>Les diamètres de roue proposés sont des estimations ; mesure ton pneu pour plus de précision.</li>
       </ul>
