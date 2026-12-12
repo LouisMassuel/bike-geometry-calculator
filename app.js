@@ -61,7 +61,7 @@
 
   const etat = {
     a: structuredClone(PRESETS.bootzipper),
-    b: structuredClone(PRESETS.velo32),
+    b: structuredClone(PRESETS.velo32Enve),
     cycliste: { ...CYCLISTE_DEFAUT },
   };
 
@@ -196,13 +196,14 @@
     }).join('');
 
     const zone = $('#alertes');
-    const liste = [
-      ...(etat.sansReference ? [] : ra.alertes.map((t) => [etat.a.nom, t])),
-      ...rb.alertes.map((t) => [etat.b.nom, t]),
-    ];
-    zone.innerHTML = liste.length
-      ? '<ul>' + liste.map(([n, t]) => `<li><strong>${echapper(n)} :</strong> ${t}</li>`).join('') + '</ul>'
-      : '<p>Aucun problème détecté.</p>';
+    const avecA = (liste) => (etat.sansReference ? [] : liste);
+    const erreurs = [...avecA(ra.alertes).map((t) => [etat.a.nom, t]), ...rb.alertes.map((t) => [etat.b.nom, t])];
+    const aVerifier = [...avecA(ra.avertissements).map((t) => [etat.a.nom, t]), ...rb.avertissements.map((t) => [etat.b.nom, t])];
+    const items = (liste, etiquette) => liste.map(([n, t]) =>
+      `<li><span class="etiquette-alerte">${etiquette}</span> <strong>${echapper(n)} :</strong> ${t}</li>`).join('');
+    zone.innerHTML = (erreurs.length ? `<ul class="erreurs">${items(erreurs, 'Problème')}</ul>` : '') +
+      (aVerifier.length ? `<ul class="a-verifier">${items(aVerifier, 'À vérifier')}</ul>` : '') +
+      (!erreurs.length && !aVerifier.length ? '<p>Aucun problème détecté.</p>' : '');
   }
 
   const echapper = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -430,13 +431,20 @@
       ['Stack', `${etat.b.stack.toFixed(0)} mm${etat.b.adaptationFourche === 'stack' ? ' (adapté)' : ''}`],
       ['Source', echapper(f.source)],
     ].map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
-    const problemes = [];
-    if (marge < -0.5) problemes.push(`la roue (${Math.round(2 * c.rayonRoue)} mm) est trop grande de ${Math.round(-2 * marge)} mm en diamètre pour cette fourche, prévue au plus pour un ${f.pneuMaxNom}`);
-    if (etat.b.longueurDouille < DOUILLE_MINI) problemes.push(`la douille de ${etat.b.longueurDouille.toFixed(0)} mm est trop courte (≥ ${DOUILLE_MINI} mm conseillé)`);
-    $('#bilan-fourche').className = `bilan ${problemes.length ? 'bilan-ko' : 'bilan-ok'}`;
-    $('#bilan-fourche').innerHTML = problemes.length
-      ? `<span aria-hidden="true">✗</span> Ça ne monte pas tel quel : ${problemes.join(' ; ')}.`
-      : `<span aria-hidden="true">✓</span> La fourche se monte : roue dans la limite du fabricant, géométrie adaptée.`;
+    const horsSpec = marge < -0.5;
+    const douilleCourte = etat.b.longueurDouille < DOUILLE_MINI;
+    const bilan = $('#bilan-fourche');
+    if (douilleCourte) {
+      bilan.className = 'bilan bilan-ko';
+      bilan.innerHTML = `<span aria-hidden="true">✗</span> La douille de ${etat.b.longueurDouille.toFixed(0)} mm est trop courte (≥ ${DOUILLE_MINI} mm conseillé) : adapte plutôt le stack, ou monte-le.` +
+        (horsSpec ? ` La roue dépasse aussi de ${Math.round(-2 * marge)} mm la limite annoncée (${f.pneuMaxNom}).` : '');
+    } else if (horsSpec) {
+      bilan.className = 'bilan bilan-attention';
+      bilan.innerHTML = `<span aria-hidden="true">⚠</span> Géométrie adaptée à la fourche. Montage <strong>hors spécification</strong> : la roue (${Math.round(2 * c.rayonRoue)} mm) dépasse de ${Math.round(-2 * marge)} mm le plus gros pneu annoncé (${f.pneuMaxNom}, ≈ ${Math.round(2 * (c.rayonRoue + marge))} mm). Vérifie le passage sous la couronne sur la fourche, avec ton pneu monté et gonflé.`;
+    } else {
+      bilan.className = 'bilan bilan-ok';
+      bilan.innerHTML = `<span aria-hidden="true">✓</span> La fourche se monte : roue dans la limite du fabricant, géométrie adaptée.`;
+    }
   }
 
   // ---------- Cycliste ----------

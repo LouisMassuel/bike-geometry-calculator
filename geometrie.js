@@ -231,12 +231,13 @@
     };
 
     const alertes = [];
+    const avertissements = [];
     const fourche = FOURCHES[p.fourche];
     if (fourche) {
       const rayonMax = diametreExterieurMm(fourche.jante, fourche.pneuMax) / 2;
       cotes.margeRoueFourche = rayonMax - r;
       if (r > rayonMax + 0.5) {
-        alertes.push(`Roue trop grande pour la fourche ${fourche.nom} : ${Math.round(2 * r)} mm de diamètre, alors qu'elle accepte au plus un ${fourche.pneuMaxNom} (≈ ${Math.round(2 * rayonMax)} mm). Le pneu ne passera pas sous la couronne.`);
+        avertissements.push(`Montage hors spécification ${fourche.nom} : la roue (${Math.round(2 * r)} mm) dépasse de ${Math.round(2 * (r - rayonMax))} mm le plus gros pneu annoncé par le fabricant (${fourche.pneuMaxNom}, ≈ ${Math.round(2 * rayonMax)} mm). À vérifier sur la fourche : il faut au moins ${p.jeuPneuMini} mm entre le pneu et la couronne.`);
       }
       if (p.longueurDouille < DOUILLE_MINI) {
         alertes.push(`Douille de ${Math.round(p.longueurDouille)} mm : trop courte pour un pivot conique (≥ ${DOUILLE_MINI} mm conseillé). Monte le stack, ou laisse la fourche adapter le stack plutôt que la douille.`);
@@ -261,7 +262,7 @@
       alertes.push('La pédale touche le sol.');
     }
 
-    return { cotes, points, alertes };
+    return { cotes, points, alertes, avertissements };
   }
 
   /*
@@ -307,10 +308,17 @@
     return diametreExterieur(bsd, largeurMm / 25.4);
   }
 
+  /*
+   * Estimation du diamètre extérieur : hauteur de flanc ≈ largeur du pneu.
+   * Recoupé avec des mesures : 29 × 3.0 ≈ 775 mm et 32 × 2.25 ≈ 800 mm (Zinn Cycles,
+   * via singletracks.com), 29 × 2.35 ≈ 738 mm (trail publié du Specialized Chisel),
+   * 27.5 × 2.1 ≈ 691 mm (Bootzipper, bikeinsights.com).
+   */
+  const RATIO_FLANC = 1.0;
+
   /** Estimation du diamètre extérieur à partir du BSD (mm) et de la largeur du pneu (pouces). */
   function diametreExterieur(bsd, largeurPouces) {
-    // Hauteur de flanc ≈ 1,13 × largeur (correspond à ~760 mm pour un 29 × 2,4)
-    return bsd + 2 * largeurPouces * 25.4 * 1.13;
+    return bsd + 2 * largeurPouces * 25.4 * RATIO_FLANC;
   }
 
   const ROUES = [
@@ -408,6 +416,14 @@
       hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
     },
   };
+
+  // Mon 32" avec la fourche ENVE Mountain Boost : offset 52, douille gardée, stack adapté
+  PRESETS.velo32Enve = ajusterPourFourche({
+    ...PRESETS.velo32,
+    nom: '32" titane — fourche ENVE',
+    fourche: 'enve-mountain-boost', adaptationFourche: 'stack', offsetFourche: 52,
+    avantFourche: { stack: PRESETS.velo32.stack, longueurDouille: PRESETS.velo32.longueurDouille, offsetFourche: PRESETS.velo32.offsetFourche },
+  });
 
   // Specialized Chisel (hardtail alu, 29", depuis 2021) — specialized.com / bikeinsights.com
   // Diamètre 738 mm : pneu 29 × 2,35, retrouve le trail publié de 101,6 mm.

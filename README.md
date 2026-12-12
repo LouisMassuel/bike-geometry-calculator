@@ -30,7 +30,7 @@ Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 ## Cycliste et pneus
 
 - **Pointure** (EU) et **longueur de chaussure** (mm, facultative) en haut de page, communes aux deux vélos. Sans longueur, elle est estimée : pointure × 2/3 cm + 10 mm (≈ 297 mm en 43). Le bout de la chaussure est placé à 34 % de sa longueur devant l'axe de pédale (cale sous l'avant-pied), manivelle pointée vers l'axe avant : c'est la position qui touche quand on braque.
-- **Jante** (26, 27.5, 29, 32") et **pneu** dans le tableau, par vélo. Le pneu se saisit en pouces VTT (`2.4`, `2,4"`) ou en mm (`61`, `61 mm`) : sous 10, ce sont des pouces. Le diamètre extérieur est recalculé, et reste modifiable pour y mettre une mesure.
+- **Jante** (26, 27.5, 29, 32") et **pneu** dans le tableau, par vélo. Le pneu se saisit en pouces VTT (`2.4`, `2,4"`) ou en mm (`61`, `61 mm`) : sous 10, ce sont des pouces. Le diamètre extérieur est recalculé (hauteur de flanc ≈ largeur du pneu, recoupé avec des mesures : 29 × 3.0 ≈ 775 mm, 32 × 2.25 ≈ 800 mm), et reste modifiable pour y mettre une mesure.
 
 ## Dégager la roue arrière
 
@@ -48,7 +48,8 @@ En bas de page, la section « La fourche » agit sur « Mon projet » :
 
 - **Sur mesure** (par défaut) : l'axe-couronne est calculé pour que le vélo soit à plat.
 - **Fourche du commerce** : l'axe-couronne et l'offset viennent de la fiche du fabricant. Pour la monter, on choisit ce qui s'adapte : la **longueur de douille** (stack et reach gardés) ou le **stack** (douille gardée). Les champs imposés passent en lecture seule dans le tableau ; revenir à « Sur mesure » rend les valeurs d'avant.
-- Le bilan vérifie que la roue ne dépasse pas le plus gros pneu accepté par la fourche et que la douille reste assez longue (≥ 90 mm pour un pivot conique).
+- Le bilan vérifie que la douille reste assez longue (≥ 90 mm pour un pivot conique) — c'est bloquant — et signale « à vérifier » une roue plus grande que le plus gros pneu annoncé par le fabricant : le montage reste possible, mais hors spécification.
+- Le préréglage « 32" titane — fourche ENVE » monte l'ENVE Mountain Fork Boost en offset 52, douille de 100 mm gardée et stack adapté.
 
 Fourches disponibles : ENVE Mountain Fork Boost (axe-couronne 490 mm en offset 44, 492 mm en 52, pneu max 29 × 3.0") et ENVE Mountain Fork non Boost (470 / 472 mm). Pour en ajouter une, complète l'objet `FOURCHES` de `geometrie.js`.
 

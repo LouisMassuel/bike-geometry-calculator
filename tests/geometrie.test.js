@@ -55,8 +55,10 @@ test('la courbure ne déplace ni le boîtier ni le haut du tube de selle', () =>
   proche(t[t.length - 1].x, points.hautTubeSelle.x, 1e-9, 'haut du tube');
 });
 
-test('diamètre extérieur estimé', () => {
-  proche(diametreExterieur(622, 2.4), 760, 5, '29 × 2.4');
+test('diamètre extérieur estimé, recoupé avec des mesures', () => {
+  proche(diametreExterieur(622, 3.0), 775, 3, '29 × 3.0 (Zinn)');
+  proche(diametreExterieur(686, 2.25), 800, 3, '32 × 2.25 (Zinn)');
+  proche(diametreExterieur(622, 2.35), 738, 4, '29 × 2.35 (Chisel)');
 });
 
 test('distance point-droite', () => {
@@ -89,7 +91,7 @@ test('pied : longueur de chaussure estimée et dépassement des orteils', () => 
 test('pied trop grand : erreur de chevauchement avec le pneu avant', () => {
   const p = PRESETS.velo32;
   assert.ok(!calculer(p, { pointure: 43 }).alertes.some((a) => a.includes('orteils')));
-  const r = calculer(p, { pointure: 43, longueurChaussure: 350 });
+  const r = calculer(p, { pointure: 43, longueurChaussure: 380 });
   assert.ok(r.cotes.margeOrteils < 0);
   assert.ok(r.alertes.some((a) => a.includes('Chevauchement orteils')));
 });
@@ -123,8 +125,19 @@ test('fourche du commerce : axe-couronne et offset imposés, vélo à plat', () 
   assert.equal(ajusterPourFourche({ ...PRESETS.chiselL, fourche: 'enve-mountain-boost', offsetFourche: 50 }).offsetFourche, 52);
 });
 
-test('fourche ENVE : un 32" ne passe pas, un 29 × 2.35 si', () => {
+test('fourche ENVE : un 32" est hors spécification (à vérifier, pas bloquant), un 29 × 2.35 non', () => {
   const avec = (p) => calculer({ ...p, fourche: 'enve-mountain-boost' });
-  assert.ok(avec(PRESETS.velo32).alertes.some((a) => a.includes('Roue trop grande')));
-  assert.ok(!avec(PRESETS.chiselL).alertes.some((a) => a.includes('Roue trop grande')));
+  const r32 = avec(PRESETS.velo32);
+  assert.ok(r32.avertissements.some((a) => a.includes('hors spécification')));
+  assert.ok(!r32.alertes.some((a) => a.includes('hors spécification')));
+  assert.equal(avec(PRESETS.chiselL).avertissements.length, 0);
+});
+
+test('projet 32" ENVE : préréglage cohérent avec la fourche', () => {
+  const { ajusterPourFourche } = require('../geometrie.js');
+  const p = PRESETS.velo32Enve;
+  assert.deepEqual(ajusterPourFourche(p), p);
+  const r = calculer(p);
+  proche(r.cotes.axeCouronne, 492, 0.2, 'A2C ENVE offset 52');
+  assert.equal(p.longueurDouille, PRESETS.velo32.longueurDouille);
 });

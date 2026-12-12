@@ -39,7 +39,7 @@ test('« = » force la valeur absolue négative', () => {
 
 test('taille de roue', () => {
   const { etat } = appliquer('A roue 29 x 2,4', depart());
-  assert.ok(Math.abs(etat.a.diametreRoue - 760) < 5);
+  assert.ok(Math.abs(etat.a.diametreRoue - 744) < 2);
 });
 
 test('copier, échanger, renommer', () => {
