@@ -33,19 +33,38 @@ test('plus de stack = axe-couronne plus long', () => {
   assert.ok(haut > base);
 });
 
-test('32" : le pneu touche un tube droit, la courbure minimale le dégage', () => {
-  const p = PRESETS.velo32;
+test('32" : avec des bases assez longues, la courbure minimale dégage la roue', () => {
+  const p = { ...PRESETS.velo32, bases: 466 };
   const r = calculer(p);
   assert.ok(r.cotes.jeuArriereTubeSelle < p.jeuPneuMini);
   assert.ok(r.alertes.some((a) => a.includes('tube de selle')));
-  // Avec la courbure minimale calculée, on obtient le jeu souhaité et plus d'alerte
   const f = Math.ceil(r.cotes.flecheMinimale);
   const corrige = calculer({ ...p, flecheCintrage: f });
   assert.ok(corrige.cotes.jeuArriereTubeSelle >= p.jeuPneuMini);
   assert.ok(!corrige.alertes.some((a) => a.includes('tube de selle')));
-  // Idem avec les bases minimales et un tube droit
   const b = Math.ceil(r.cotes.basesMinimalesTubeDroit);
   assert.ok(calculer({ ...p, bases: b }).cotes.jeuArriereTubeSelle >= p.jeuPneuMini);
+});
+
+test('partie droite pour la tige : si le pneu la touche, aucune courbure ne suffit', () => {
+  const { FLECHE_MAX } = require('../geometrie.js');
+  const p = PRESETS.velo32; // bases 445, partie droite 150
+  const r = calculer(p);
+  assert.ok(Number.isNaN(r.cotes.flecheMinimale));
+  const b = Math.ceil(r.cotes.basesMinimalesAvecCourbe);
+  assert.ok(b < r.cotes.basesMinimalesTubeDroit);
+  assert.ok(calculer({ ...p, bases: b, flecheCintrage: FLECHE_MAX }).cotes.jeuArriereTubeSelle >= p.jeuPneuMini);
+});
+
+test('partie droite : le haut du tube reste sur la ligne de selle et la tige y rentre', () => {
+  const p = { ...PRESETS.velo32, flecheCintrage: 40, partieDroiteTubeSelle: 150 };
+  const { points, cotes } = calculer(p);
+  const sa = (p.angleSelle * Math.PI) / 180;
+  const surLigne = (q) => Math.abs(q.x * Math.sin(sa) + q.y * Math.cos(sa)); // écart à la ligne de selle
+  proche(surLigne(points.debutPartieDroite), 0, 1e-9, 'début de la partie droite');
+  proche(Math.hypot(points.debutPartieDroite.x, points.debutPartieDroite.y), p.longueurTubeSelle - 150, 1e-9, 'longueur droite');
+  proche(cotes.tigeMaxi - cotes.tigeMini, 150 - 100, 1e-9, 'plage de tige');
+  assert.ok(calculer({ ...p, partieDroiteTubeSelle: 80 }).alertes.some((a) => a.includes('Partie droite')));
 });
 
 test('la courbure ne déplace ni le boîtier ni le haut du tube de selle', () => {

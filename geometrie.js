@@ -66,26 +66,35 @@
   const ajoute = (P, v, k) => ({ x: P.x + v.x * k, y: P.y + v.y * k });
 
   /*
-   * Tube de selle cintré.
-   * Le bas du tube s'écarte vers l'avant de la ligne de l'angle de selle selon
-   * écart(s) = flèche × sin²(π·s / L), pour s de 0 (boîtier) à L, puis redevient droit.
-   * La courbe part du boîtier et rejoint la ligne sans cassure (tangentes continues).
-   * L = 2 × la position, le long du tube, du point le plus proche de l'axe arrière :
-   * le creux maximal tombe donc pile en face du pneu.
+   * Tube de selle cintré, avec une partie droite en haut pour la tige de selle.
+   * Le haut du tube reste droit sur `partieDroite` mm, sur la ligne de l'angle de selle :
+   * c'est là qu'on enfonce une tige droite. Seul le bas (du boîtier jusqu'au début de la
+   * partie droite) se cintre vers l'avant, avec un creux de `fleche` mm placé en face du
+   * pneu. La courbe part du boîtier et rejoint la partie droite sans cassure.
    */
-  const PAS_COURBE = 60;
+  const PAS_COURBE = 80;
+  const INSERTION_MINI_TIGE = 100;   // mm, insertion minimale courante d'une tige de selle
+  const HAUTEUR_SELLE_SUR_TIGE = 45; // mm, du chariot au dessus de la selle (estimation)
+  const PARTIE_DROITE_DEFAUT = 150;
+  const FLECHE_MAX = 80;             // mm, courbure maximale proposée
 
-  function lignesTubeSelle(axeArriere, angleSelleDeg, longueurTube, fleche) {
+  function lignesTubeSelle(axeArriere, angleSelleDeg, longueurTube, fleche, partieDroite = PARTIE_DROITE_DEFAUT) {
     const sa = rad(angleSelleDeg);
     const dir = { x: -Math.cos(sa), y: Math.sin(sa) };   // le long du tube, vers le haut
     const versAvant = { x: Math.sin(sa), y: Math.cos(sa) };
+    // Longueur cintrée : tout ce qui est sous la partie droite
+    const Lc = Math.max(longueurTube - partieDroite, 50);
+    // Creux en face du pneu (point du tube le plus proche de l'axe), gardé dans la zone cintrée
     const s0 = axeArriere.x * dir.x + axeArriere.y * dir.y;
-    const L = Math.min(Math.max(2 * s0, 100), longueurTube);
+    const sp = Math.min(Math.max(s0, 0.25 * Lc), 0.75 * Lc);
+    const ecart = (x) => (x <= sp
+      ? fleche * Math.sin((Math.PI * x) / (2 * sp)) ** 2
+      : fleche * Math.cos((Math.PI * (x - sp)) / (2 * (Lc - sp))) ** 2);
     const pts = [];
     for (let i = 0; i <= PAS_COURBE; i++) {
-      const s = (L * i) / PAS_COURBE;
-      const e = fleche * Math.sin((Math.PI * s) / L) ** 2;
-      pts.push({ x: dir.x * s + versAvant.x * e, y: dir.y * s + versAvant.y * e });
+      const x = (Lc * i) / PAS_COURBE;
+      const e = ecart(x);
+      pts.push({ x: dir.x * x + versAvant.x * e, y: dir.y * x + versAvant.y * e });
     }
     pts.push({ x: dir.x * longueurTube, y: dir.y * longueurTube });
     return pts;
@@ -108,9 +117,11 @@
   const axeArriereDe = (bases, drop) => ({ x: -Math.sqrt(Math.max(bases ** 2 - drop ** 2, 0)), y: drop });
 
   /** Jeu entre le pneu arrière et le tube de selle (négatif = le pneu touche). */
+  const partieDroiteDe = (p) => p.partieDroiteTubeSelle ?? PARTIE_DROITE_DEFAUT;
+
   function jeuPneuTubeSelle(p, fleche = p.flecheCintrage || 0, bases = p.bases) {
     const axe = axeArriereDe(bases, p.dropBoitier);
-    return distancePolyligne(axe, lignesTubeSelle(axe, p.angleSelle, p.longueurTubeSelle, fleche)) - p.diametreRoue / 2;
+    return distancePolyligne(axe, lignesTubeSelle(axe, p.angleSelle, p.longueurTubeSelle, fleche, partieDroiteDe(p))) - p.diametreRoue / 2;
   }
 
   /** Marge orteils ↔ pneu avant (mm) pour un reach donné, tout le reste égal. */
@@ -173,7 +184,9 @@
     const dirSelle = { x: -Math.cos(sa), y: Math.sin(sa) };
     const hautTubeSelle = ajoute(BB, dirSelle, p.longueurTubeSelle);
     const fleche = p.flecheCintrage || 0;
-    const tubeSelle = lignesTubeSelle(axeArriere, p.angleSelle, p.longueurTubeSelle, fleche);
+    const partieDroite = partieDroiteDe(p);
+    const tubeSelle = lignesTubeSelle(axeArriere, p.angleSelle, p.longueurTubeSelle, fleche, partieDroite);
+    const debutPartieDroite = tubeSelle[tubeSelle.length - 2];
     const selle = ajoute(BB, dirSelle, p.hauteurSelle);
 
     // Tube diagonal
@@ -192,7 +205,9 @@
     // Dégagements (roue droite)
     const jeuArriereTubeSelle = distancePolyligne(axeArriere, tubeSelle) - r;
     // Ce qu'il faudrait pour obtenir le jeu minimal souhaité
-    const flecheMinimale = chercher((f) => jeuPneuTubeSelle(p, f), p.jeuPneuMini, 0, 150);
+    const flecheMinimale = chercher((f) => jeuPneuTubeSelle(p, f), p.jeuPneuMini, 0, FLECHE_MAX);
+    // Bases minimales si on s'autorise à cintrer (jusqu'à FLECHE_MAX), partie droite respectée
+    const basesMinimalesAvecCourbe = chercher((b) => jeuPneuTubeSelle(p, FLECHE_MAX, b), p.jeuPneuMini, p.dropBoitier + 1, 800);
     const basesMinimalesTubeDroit = chercher((b) => jeuPneuTubeSelle(p, 0, b), p.jeuPneuMini, p.dropBoitier + 1, 800);
     const jeuAvantDiagonal = distancePointDroite(axeAvant, BB, attacheDiagonal) - r;
     const jeuCouronne = axeCouronne - r; // place sous la couronne, mesurée en approximation
@@ -228,15 +243,21 @@
       longueurChaussure: chaussure,
       jeuArriereTubeSelle,
       flecheMinimale,
+      // Tige de selle droite : partie sortie du tube + insertion entre le minimum et la partie droite
+      tigeSortie: p.hauteurSelle - HAUTEUR_SELLE_SUR_TIGE - p.longueurTubeSelle,
+      tigeMini: p.hauteurSelle - HAUTEUR_SELLE_SUR_TIGE - p.longueurTubeSelle + INSERTION_MINI_TIGE,
+      tigeMaxi: p.hauteurSelle - HAUTEUR_SELLE_SUR_TIGE - p.longueurTubeSelle + partieDroite,
+      partieDroite,
       reachMinimalOrteils: chercher((x) => margeOrteilsPour(p, cycliste, x), 0, 200, 700),
       basesMinimalesTubeDroit,
+      basesMinimalesAvecCourbe,
       jeuAvantDiagonal,
       jeuCouronne,
     };
 
     const points = {
       BB, hautDouille, basDouille, couronne, axeArriere, axeAvant,
-      hautTubeSelle, tubeSelle, selle, attacheDiagonal, axePedale, boutChaussure, talon, centrePotence, brideCintre, cintre,
+      hautTubeSelle, tubeSelle, debutPartieDroite, selle, attacheDiagonal, axePedale, boutChaussure, talon, centrePotence, brideCintre, cintre,
       solY, rayon: r,
     };
 
@@ -258,11 +279,15 @@
     if (jeuArriereTubeSelle < p.jeuPneuMini) {
       const pistes = [];
       if (Number.isFinite(flecheMinimale)) pistes.push(`courbure (flèche) d'au moins ${Math.ceil(flecheMinimale)} mm`);
+      else if (Number.isFinite(basesMinimalesAvecCourbe)) pistes.push(`bases d'au moins ${Math.ceil(basesMinimalesAvecCourbe)} mm avec la courbure (la partie droite de ${Math.round(partieDroite)} mm pour la tige touche le pneu)`);
       if (Number.isFinite(basesMinimalesTubeDroit)) pistes.push(`bases d'au moins ${Math.ceil(basesMinimalesTubeDroit)} mm avec un tube droit`);
       alertes.push(`Pneu arrière trop près du tube de selle (${jeuArriereTubeSelle.toFixed(0)} mm de jeu)${pistes.length ? ' : ' + pistes.join(', ou ') : ''}.`);
     }
     if (jeuAvantDiagonal < p.jeuPneuMini) {
       alertes.push(`Pneu avant trop près du tube diagonal (${jeuAvantDiagonal.toFixed(0)} mm) : remonte l'attache sur la douille.`);
+    }
+    if (partieDroite < INSERTION_MINI_TIGE) {
+      alertes.push(`Partie droite du tube de selle trop courte (${Math.round(partieDroite)} mm) : une tige droite doit s'enfoncer d'au moins ${INSERTION_MINI_TIGE} mm.`);
     }
     if (cotes.margeOrteils < 0) {
       const source = cycliste.longueurChaussure ? `chaussure de ${Math.round(chaussure)} mm` : `pointure ${cycliste.pointure}, chaussure estimée à ${Math.round(chaussure)} mm`;
@@ -406,7 +431,7 @@
       longueurDouille: 150, cuvetteBasse: 0,
       offsetFourche: 50,
       bases: 432, dropBoitier: 53,
-      longueurTubeSelle: 431, flecheCintrage: 0,
+      longueurTubeSelle: 431, flecheCintrage: 0, partieDroiteTubeSelle: PARTIE_DROITE_DEFAUT,
       attacheDiagonal: 60,
       hauteurSousPotence: 40, longueurPotence: 50, anglePotence: 0, riseCintre: 20,
       hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
@@ -420,7 +445,7 @@
       longueurDouille: 100, cuvetteBasse: 0,
       offsetFourche: 65,
       bases: 445, dropBoitier: 100,
-      longueurTubeSelle: 431, flecheCintrage: 0,
+      longueurTubeSelle: 431, flecheCintrage: 0, partieDroiteTubeSelle: PARTIE_DROITE_DEFAUT,
       attacheDiagonal: 75,
       hauteurSousPotence: 30, longueurPotence: 40, anglePotence: 0, riseCintre: 20,
       hauteurSelle: 730, longueurManivelle: 170, jeuPneuMini: 10,
@@ -455,7 +480,7 @@
       nom: `Specialized Chisel ${taille} (29")`,
       diametreRoue: 738, jante: 622, largeurPneu: 59.7,
       angleDirection: 68, angleSelle: 74,
-      cuvetteBasse: 0, flecheCintrage: 0,
+      cuvetteBasse: 0, flecheCintrage: 0, partieDroiteTubeSelle: PARTIE_DROITE_DEFAUT,
       offsetFourche: 44,
       bases: 432,
       attacheDiagonal: 60,
@@ -466,7 +491,7 @@
   }
 
   const api = {
-    FOURCHES, ajusterPourFourche, DOUILLE_MINI,
+    FOURCHES, ajusterPourFourche, DOUILLE_MINI, INSERTION_MINI_TIGE, HAUTEUR_SELLE_SUR_TIGE, FLECHE_MAX,
     GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, calculer, jeuPneuTubeSelle,
     margeOrteilsPour, lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 

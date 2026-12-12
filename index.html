@@ -83,7 +83,7 @@
           <input type="range" id="fleche" min="0" max="80" step="1" value="0" aria-describedby="fleche-aide">
           <output for="fleche" id="fleche-valeur" aria-hidden="true">0</output><span class="unite" aria-hidden="true">mm</span>
         </div>
-        <p id="fleche-aide" class="aide">0 = tube droit. Le bas du tube se cintre vers l'avant, le haut et le boîtier ne bougent pas.</p>
+        <p id="fleche-aide" class="aide">0 = tube droit. Seul le bas du tube se cintre vers l'avant ; le haut reste droit sur la longueur « partie droite », pour y enfoncer une tige de selle droite. Le boîtier ne bouge pas.</p>
       </div>
 
       <div class="reglages-ligne">
@@ -101,6 +101,22 @@
             <button type="button" class="moins" aria-label="Coucher le tube de selle de 0,5°">−</button>
             <input type="number" id="stepper-angleSelle" step="0.5" inputmode="decimal">
             <button type="button" class="plus" aria-label="Redresser le tube de selle de 0,5°">+</button>
+          </div>
+        </div>
+        <div class="reglage">
+          <label for="stepper-partieDroiteTubeSelle">Partie droite pour la tige <span class="unite">mm, en haut du tube</span></label>
+          <div class="stepper" data-cle="partieDroiteTubeSelle">
+            <button type="button" class="moins" aria-label="Raccourcir la partie droite de 10 mm">−</button>
+            <input type="number" id="stepper-partieDroiteTubeSelle" step="10" inputmode="numeric">
+            <button type="button" class="plus" aria-label="Allonger la partie droite de 10 mm">+</button>
+          </div>
+        </div>
+        <div class="reglage">
+          <label for="stepper-longueurTubeSelle">Longueur du tube de selle <span class="unite">mm</span></label>
+          <div class="stepper" data-cle="longueurTubeSelle">
+            <button type="button" class="moins" aria-label="Raccourcir le tube de selle de 10 mm">−</button>
+            <input type="number" id="stepper-longueurTubeSelle" step="10" inputmode="numeric">
+            <button type="button" class="plus" aria-label="Allonger le tube de selle de 10 mm">+</button>
           </div>
         </div>
       </div>

@@ -56,6 +56,9 @@
     ['jeuArriereTubeSelle', 'Jeu pneu arrière ↔ tube de selle', 'mm'],
     ['flecheMinimale', 'Courbure (flèche) minimale du tube de selle', 'mm'],
     ['basesMinimalesTubeDroit', 'Bases minimales avec tube droit', 'mm'],
+    ['basesMinimalesAvecCourbe', 'Bases minimales avec courbure maximale', 'mm'],
+    ['tigeMini', 'Tige de selle : longueur minimale', 'mm'],
+    ['tigeMaxi', 'Tige de selle : longueur maximale', 'mm'],
     ['jeuAvantDiagonal', 'Jeu pneu avant ↔ tube diagonal', 'mm'],
     ['jeuCouronne', 'Place sous la couronne', 'mm'],
   ];
@@ -223,7 +226,7 @@
       <g class="fourche">${l(P.couronne, P.axeAvant)}</g>
       <g class="pilotage">${l(P.hautTubeSelle, P.selle)}${l(P.hautDouille, P.centrePotence)}${l(P.centrePotence, P.brideCintre)}${l(P.brideCintre, P.cintre)}</g>
       <g class="pied">${l(P.BB, P.axePedale)}<line class="chaussure" x1="${P.talon.x}" y1="${-P.talon.y}" x2="${P.boutChaussure.x}" y2="${-P.boutChaussure.y}"/></g>
-      <g class="points">${c(P.BB, 6)}${c(P.selle, 6)}${c(P.cintre, 6)}${c(P.axeArriere, 5)}${c(P.axeAvant, 5)}</g>
+      <g class="points">${c(P.debutPartieDroite, 5)}${c(P.BB, 6)}${c(P.selle, 6)}${c(P.cintre, 6)}${c(P.axeArriere, 5)}${c(P.axeAvant, 5)}</g>
     </g>`;
   }
 
@@ -468,6 +471,8 @@
   const REGLAGES = {
     bases: { pas: 5, min: 350, max: 600 },
     angleSelle: { pas: 0.5, min: 65, max: 80 },
+    partieDroiteTubeSelle: { pas: 10, min: 50, max: 400 },
+    longueurTubeSelle: { pas: 10, min: 300, max: 650 },
   };
 
   function brancherDegagement() {
@@ -498,16 +503,27 @@
     $('#fleche-valeur').textContent = f;
     $('#stepper-bases').value = +etat.b.bases.toFixed(1);
     $('#stepper-angleSelle').value = +etat.b.angleSelle.toFixed(2);
+    $('#stepper-partieDroiteTubeSelle').value = Math.round(rb.cotes.partieDroite);
+    $('#stepper-longueurTubeSelle').value = +etat.b.longueurTubeSelle.toFixed(1);
     const c = rb.cotes;
     const ok = c.jeuArriereTubeSelle >= etat.b.jeuPneuMini;
     const pistes = [];
-    if (!ok && Number.isFinite(c.flecheMinimale)) pistes.push(`courbure d'au moins <strong>${Math.ceil(c.flecheMinimale)} mm</strong>`);
-    if (!ok && Number.isFinite(c.basesMinimalesTubeDroit)) pistes.push(`bases d'au moins <strong>${Math.ceil(c.basesMinimalesTubeDroit)} mm</strong> avec un tube droit`);
-    $('#bilan-degagement').className = `bilan ${ok ? 'bilan-ok' : 'bilan-ko'}`;
+    if (!ok && Number.isFinite(c.flecheMinimale)) pistes.push(`une courbure d'au moins <strong>${Math.ceil(c.flecheMinimale)} mm</strong>`);
+    if (!ok && !Number.isFinite(c.flecheMinimale)) {
+      pistes.push(`des bases d'au moins <strong>${Math.ceil(c.basesMinimalesAvecCourbe)} mm</strong> avec la courbure (aucune courbure ne suffit : le pneu touche la partie droite)`);
+      pistes.push('un tube de selle plus long, pour monter la partie droite au-dessus du pneu');
+    }
+    if (!ok && Number.isFinite(c.basesMinimalesTubeDroit)) pistes.push(`des bases d'au moins <strong>${Math.ceil(c.basesMinimalesTubeDroit)} mm</strong> avec un tube droit`);
+    const tigeOk = c.partieDroite >= Geometrie.INSERTION_MINI_TIGE;
+    $('#bilan-degagement').className = `bilan ${ok && tigeOk ? 'bilan-ok' : 'bilan-ko'}`;
     $('#bilan-degagement').innerHTML =
       `<span aria-hidden="true">${ok ? '✓' : '✗'}</span> Jeu pneu ↔ tube de selle : <strong>${c.jeuArriereTubeSelle.toFixed(0)} mm</strong> ` +
       `(minimum souhaité ${etat.b.jeuPneuMini} mm)` +
-      (ok ? ' — la roue passe.' : ` — il faut une ${pistes.join(', ou des ')}.`);
+      (ok ? ' — la roue passe.' : ` — il faut ${pistes.join(', ou ')}.`) +
+      `<br><span aria-hidden="true">${tigeOk ? '✓' : '✗'}</span> Tige de selle droite : ` +
+      (tigeOk
+        ? `une tige de <strong>${Math.ceil(c.tigeMini)} à ${Math.floor(c.tigeMaxi)} mm</strong> de long (enfoncée de ${Geometrie.INSERTION_MINI_TIGE} à ${Math.round(c.partieDroite)} mm, selle à ${etat.b.hauteurSelle} mm).`
+        : `la partie droite de ${Math.round(c.partieDroite)} mm est trop courte, il en faut au moins ${Geometrie.INSERTION_MINI_TIGE} mm.`);
   }
 
   // ---------- Commandes texte ----------
@@ -563,7 +579,7 @@
 
   /** Clé du vélo de référence dont les cotes sont identiques, ou '' si personnalisé. */
   function referenceDe(geo) {
-    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]).concat('flecheCintrage');
+    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]).concat('flecheCintrage', 'partieDroiteTubeSelle');
     const trouve = Object.entries(PRESETS).find(([, p]) =>
       cles.every((k) => Math.abs(p[k] - geo[k]) < 1e-9));
     return trouve ? trouve[0] : '';

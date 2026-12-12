@@ -36,11 +36,13 @@ Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 
 Au-dessus du tableau, trois réglages agissent sur « Mon projet » :
 
-- **Courbure du tube de selle** : la flèche, en mm, dont le bas du tube se cintre vers l'avant. Le boîtier et le haut du tube ne bougent pas ; le creux maximal se place en face du pneu (courbe en sin², sans cassure).
+- **Courbure du tube de selle** : la flèche, en mm, dont le bas du tube se cintre vers l'avant. Le boîtier ne bouge pas ; le creux maximal se place en face du pneu (courbe sans cassure).
+- **Partie droite pour la tige** : longueur droite gardée en haut du tube, sur la ligne de l'angle de selle, pour y enfoncer une tige de selle droite (au moins 100 mm). Seul le bas du tube se cintre. Le bilan donne la plage de longueur de tige utilisable.
+- **Longueur du tube de selle**, avec − et + : un tube plus long monte la partie droite au-dessus du pneu.
 - **Longueur des bases**, avec − et + (pas de 5 mm).
 - **Angle du tube de selle**, avec − et + (pas de 0,5°).
 
-Le bilan dessous donne le jeu entre le pneu et le tube, et, si la roue touche, la courbure minimale ou les bases minimales avec un tube droit pour obtenir le jeu souhaité.
+Le bilan dessous donne le jeu entre le pneu et le tube et, si la roue touche, la courbure minimale, ou — si le pneu touche la partie droite et qu'aucune courbure ne suffit — les bases minimales avec courbure ou avec un tube droit.
 
 ## La fourche
 
