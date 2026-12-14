@@ -236,7 +236,8 @@ test('pattes coulissantes : la position allonge les bases dans la limite de la c
   assert.equal(basesEffectives({ ...p, pattes: 'fixe-udh', positionPattes: 12 }), p.bases);
   const e0 = calculer({ ...p, positionPattes: 0 }).cotes.empattement;
   const e12 = calculer({ ...p, positionPattes: 12 }).cotes.empattement;
-  assert.ok(e12 > e0 + 11 && e12 < e0 + 12.1);
+  // Bases inclinées (drop) : l'empattement s'allonge d'un peu plus que les bases
+  assert.ok(e12 - e0 > 12 && e12 - e0 < 12.6, `écart ${e12 - e0}`);
 });
 
 test('vue de dessus : pneu de 32" trop large pour des bases droites, passe avec un yoke et une base fine', () => {
