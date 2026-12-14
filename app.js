@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const {
-    calculer, PRESETS, GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, FOURCHES, ajusterPourFourche, DOUILLE_MINI,
+    calculer, PRESETS, GROUPE_PROJETS, VERSION_VELOS, CYCLISTE_DEFAUT, JANTES, FOURCHES, ajusterPourFourche, DOUILLE_MINI,
     lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, morphologie, HAUTEUR_BOITIER_MINI,
   } = window.Geometrie;
 
@@ -314,14 +314,40 @@
 
   // ---------- Partage, export, import ----------
   function encoder() {
-    return btoa(unescape(encodeURIComponent(JSON.stringify(etat))));
+    return btoa(unescape(encodeURIComponent(JSON.stringify({ ...etat, v: VERSION_VELOS }))));
   }
+
+  /**
+   * Un lien d'une ancienne version contient d'anciennes cotes des vélos de la liste.
+   * Un vélo resté sous le nom d'un vélo de la liste est rechargé dans sa version à jour ;
+   * un vélo renommé (donc à toi) est gardé tel quel.
+   */
+  function mettreAJourVelos(d) {
+    const mis = [];
+    if (d.v === VERSION_VELOS) return mis;
+    for (const g of ['a', 'b']) {
+      const preset = Object.values(PRESETS).find((p) => p.nom === d[g].nom);
+      if (preset) { etat[g] = structuredClone(preset); mis.push(preset.nom); }
+    }
+    return mis;
+  }
+
   function lireLien() {
     try {
       const h = location.hash.slice(1);
       if (!h) return;
       const d = JSON.parse(decodeURIComponent(escape(atob(h))));
-      if (d.a && d.b) { etat.a = { ...PRESETS.bootzipper, ...d.a }; etat.b = { ...PRESETS.velo32, ...d.b }; etat.sansReference = !!d.sansReference; etat.cycliste = { ...CYCLISTE_DEFAUT, ...d.cycliste }; }
+      if (!d.a || !d.b) return;
+      etat.a = { ...PRESETS.bootzipper, ...d.a };
+      etat.b = { ...PRESETS.velo32Enve, ...d.b };
+      etat.sansReference = !!d.sansReference;
+      etat.cycliste = { ...CYCLISTE_DEFAUT, ...d.cycliste };
+      const mis = mettreAJourVelos(d);
+      if (mis.length) {
+        const note = $('#note-maj');
+        note.hidden = false;
+        note.textContent = `Ton lien datait d'une version précédente : ${mis.join(' et ')} ${mis.length > 1 ? 'ont été mis' : 'a été mis'} à jour avec les dernières cotes. Tes mesures sont conservées.`;
+      }
     } catch (e) { /* lien invalide : on garde les valeurs par défaut */ }
   }
 

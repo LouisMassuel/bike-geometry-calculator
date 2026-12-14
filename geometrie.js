@@ -487,7 +487,11 @@
     return { ...p, offsetFourche: offset, longueurDouille: +(t - p.cuvetteBasse - surAxe).toFixed(1) };
   }
 
-    const GROUPE_PROJETS = 'Mes projets';
+    // À changer à chaque mise à jour des vélos de la liste : les anciens liens
+  // rechargent alors la dernière version des vélos qu'ils contiennent (s'ils n'ont pas été renommés).
+  const VERSION_VELOS = '2026-12-14';
+
+  const GROUPE_PROJETS = 'Mes projets';
 
   /*
    * Vélos de référence. Chaque entrée a un `groupe` (le modèle) pour la liste déroulante.
@@ -571,7 +575,7 @@
   }
 
   const api = {
-    FOURCHES, ajusterPourFourche, DOUILLE_MINI, INSERTION_MINI_TIGE, HAUTEUR_SELLE_SUR_TIGE, FLECHE_MAX,
+    VERSION_VELOS, FOURCHES, ajusterPourFourche, DOUILLE_MINI, INSERTION_MINI_TIGE, HAUTEUR_SELLE_SUR_TIGE, FLECHE_MAX,
     RAYON_CINTRAGE_CONSEILLE, rayonCourbureMini, HAUTEUR_BOITIER_MINI, morphologie, RATIO_LEMOND,
     GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, calculer, jeuPneuTubeSelle,
     margeOrteilsPour, lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, diametreExterieur, distancePointDroite, ROUES, PRESETS };

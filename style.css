@@ -245,3 +245,5 @@ input.impose { background: var(--surface); color: var(--texte-doux); border-styl
 .bilan-cycliste td { white-space: nowrap; }
 .bilan-cycliste .note { font-size: .85rem; color: var(--texte-doux); font-weight: 400; }
 .sans-reference .bilan-cycliste tr > :nth-child(2) { display: none; }
+
+.note-maj { margin: .75rem 0 0; padding: .6rem .9rem; border-radius: var(--rayon); background: var(--surface); border-left: 4px solid var(--couleur-a); color: var(--texte); }

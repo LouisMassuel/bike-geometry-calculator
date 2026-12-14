@@ -84,6 +84,10 @@ Au lieu de modifier les champs un par un, tu peux écrire ce que tu veux changer
 
 Les lignes non comprises restent dans le champ pour être corrigées, et **Annuler la dernière modification** revient en arrière. Les cotes se reconnaissent par leur nom ou un raccourci (`ha`, `sa`, `cs`, `drop`, `offset`, `entretoises`, `rise`…) : la liste complète est dans `commandes.js`.
 
+## Liens et mises à jour
+
+L'état de la page est enregistré dans son adresse (après `#`), pour qu'un lien redonne exactement la même configuration. Quand les vélos de la liste sont mis à jour, `VERSION_VELOS` change dans `geometrie.js` : un ancien lien recharge alors la dernière version des vélos de la liste qu'il contient (un vélo renommé est gardé tel quel) et conserve les mesures du cycliste.
+
 ## Ajouter un vélo de référence
 
 Les vélos sont dans l'objet `PRESETS` de `geometrie.js`. Copie une entrée, change les cotes et le `groupe` (le nom du modèle dans la liste ; le groupe « Mes projets » apparaît dans la liste « Mon projet », tous les autres dans « Référence »), et note la source. Un test qui compare les cotes calculées à celles publiées par la marque (front-center, trail, tube horizontal) permet de vérifier la saisie.
