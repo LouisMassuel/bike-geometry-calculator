@@ -174,7 +174,27 @@
    * @param {Parametres} p
    * @param {Cycliste} [cycliste]  pour le chevauchement orteils ↔ pneu avant
    */
-  function calculer(p, cycliste = CYCLISTE_DEFAUT) {
+  /*
+   * Pattes arrière. Fixes (UDH ou autre patte) : les bases ont une seule longueur.
+   * Coulissantes : la roue se règle sur `courseCoulissante` mm ; `bases` est la position
+   * la plus courte et `positionPattes` (0 → course) la position choisie.
+   */
+  const PATTES = {
+    'fixe-udh': { nom: 'Fixes, patte UDH', details: 'Patte de dérailleur universelle SRAM : compatible avec les transmissions SRAM Transmission (T-Type) montées directement sur le cadre, et avec les dérailleurs classiques.' },
+    'fixe-autre': { nom: 'Fixes, autre patte', details: 'Patte de dérailleur propre au cadre (ou monovitesse avec tendeur) : pas de SRAM Transmission.' },
+    coulissante: { nom: 'Coulissantes', details: 'La roue se règle d\'avant en arrière : longueur des bases et tension de chaîne ajustables (monovitesse possible). Vérifier la compatibilité avec le dérailleur prévu.' },
+  };
+  const COURSE_COULISSANTE_DEFAUT = 20;
+
+  /** Bases effectives selon les pattes : avec des pattes coulissantes, position la plus courte + réglage. */
+  function basesEffectives(p) {
+    if (p.pattes !== 'coulissante') return p.bases;
+    const course = p.courseCoulissante ?? COURSE_COULISSANTE_DEFAUT;
+    return p.bases + Math.min(Math.max(p.positionPattes || 0, 0), course);
+  }
+
+  function calculer(pDonne, cycliste = CYCLISTE_DEFAUT) {
+    const p = { ...pDonne, bases: basesEffectives(pDonne) };
     const r = p.diametreRoue / 2;
     const ha = rad(p.angleDirection);
     const sa = rad(p.angleSelle);
@@ -574,7 +594,93 @@
     };
   }
 
+  /*
+   * Vue de dessus des bases (côté transmission). Repère : x = distance horizontale depuis
+   * l'axe du boîtier vers l'arrière, y = écart latéral depuis le plan médian (positif côté plateau).
+   * - Pneu : section ronde de diamètre = largeur du pneu. Sa demi-largeur, à la hauteur des
+   *   bases, dépend de la distance au moyeu (pleine largeur près du moyeu, nulle au bord du pneu).
+   * - Bases : du boîtier (soudées aux bords de la boîte) jusqu'aux pattes (face intérieure
+   *   = demi-largeur du moyeu). Droites, ou cintrées en « yoke » : elles s'écartent juste derrière
+   *   le plateau jusqu'à l'écartement intérieur choisi.
+   * - Plateau : sur la ligne de chaîne, 3 mm d'épaisseur. À hauteur des bases, sur l'arrière du
+   *   plateau, la chaîne n'est pas enroulée : c'est la face intérieure du plateau qui compte.
+   */
+  const MOYEUX = { 142: '142 × 12', 148: '148 × 12 Boost', 157: '157 × 12 Super Boost' };
+  const BOITIERS = { 68: '68 mm (BSA route)', 73: '73 mm (BSA VTT)', 83: '83 mm (BSA DH)', 92: '92 mm (BB92)' };
+  const VUE_DESSUS_DEFAUT = {
+    moyeu: 148, largeurBoitier: 73, dentsPlateau: 32, ligneChaine: 52,
+    diametreBases: 22, formeBases: 'droites', ecartementYoke: 71,
+  };
+  const JEU_LATERAL_MINI = 5; // mm de chaque côté du pneu (boue)
+  const JEU_PLATEAU_MINI = 3; // mm entre le plateau et la base côté transmission
+  const RAYON_BOITE = 21;     // mm, rayon extérieur de la boîte de pédalier (vue de dessus)
+
+  function vueDessus(pDonne) {
+    const p = { ...VUE_DESSUS_DEFAUT, ...pDonne, bases: basesEffectives(pDonne) };
+    const L = Math.sqrt(Math.max(p.bases ** 2 - p.dropBoitier ** 2, 0)); // bases horizontales
+    const R = p.diametreRoue / 2;
+    const largeurPneu = p.largeurPneu || 60;
+    const rho = largeurPneu / 2;
+    const demiPneu = (x) => {
+      const d = L - x;
+      if (d >= R) return 0;
+      if (d <= R - rho) return rho;
+      return Math.sqrt(Math.max(rho ** 2 - (d - (R - rho)) ** 2, 0));
+    };
+    const rayonPlateau = 12.7 / (2 * Math.sin(Math.PI / p.dentsPlateau)) + 3;
+    const xDebut = RAYON_BOITE;
+    const yBoite = p.largeurBoitier / 2 - p.diametreBases; // bord intérieur des bases sur la boîte
+    const yPatte = p.moyeu / 2;
+    // Yoke : pièce derrière la boîte qui écarte les bases tout de suite (sur 15 mm),
+    // puis les bases rejoignent les pattes en ligne droite
+    const yYoke = Math.max(p.ecartementYoke / 2, yBoite);
+    const xYokeFin = xDebut + 15;
+    const lin = (x, x0, y0, x1, y1) => y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+    // L'écartement reste constant tant qu'on longe le plateau, puis rejoint les pattes
+    const xPlat = Math.max(rayonPlateau + 10, xYokeFin);
+    const interieur = (x) => {
+      const droite = lin(x, xDebut, yBoite, L, yPatte);
+      if (p.formeBases !== 'yoke') return droite;
+      if (x <= xYokeFin) return lin(x, xDebut, yBoite, xYokeFin, yYoke);
+      if (x <= xPlat) return yYoke;
+      return Math.max(lin(x, xPlat, yYoke, L, yPatte), droite);
+    };
+    const plateauInterieur = p.ligneChaine - 1.5;
+    // Échantillonnage le long des bases
+    let jeuPneu = Infinity, xJeuPneu = 0, jeuPlateau = Infinity, xJeuPlateau = 0, ecartementNecessaire = 0;
+    const profil = [];
+    for (let i = 0; i <= 200; i++) {
+      const x = xDebut + ((L - xDebut) * i) / 200;
+      const yi = interieur(x), yo = yi + p.diametreBases, hp = demiPneu(x);
+      profil.push({ x, interieur: yi, exterieur: yo, pneu: hp });
+      if (hp > 0 && yi - hp < jeuPneu) { jeuPneu = yi - hp; xJeuPneu = x; }
+      if (x <= rayonPlateau && plateauInterieur - yo < jeuPlateau) { jeuPlateau = plateauInterieur - yo; xJeuPlateau = x; }
+      ecartementNecessaire = Math.max(ecartementNecessaire, 2 * (hp + JEU_LATERAL_MINI));
+    }
+    // Place disponible pour la base côté transmission, entre le pneu et le plateau
+    const placeBase = Math.min(...profil.filter((q) => q.x <= rayonPlateau)
+      .map((q) => plateauInterieur - JEU_PLATEAU_MINI - (q.pneu + JEU_LATERAL_MINI)));
+
+    const problemes = [];
+    if (jeuPneu < JEU_LATERAL_MINI) {
+      problemes.push(`Le pneu (${Math.round(largeurPneu)} mm) passe à ${jeuPneu.toFixed(0)} mm des bases, à ${Math.round(xJeuPneu)} mm du boîtier (${JEU_LATERAL_MINI} mm conseillés de chaque côté). Il faut un écartement intérieur d'au moins ${Math.ceil(ecartementNecessaire)} mm à cet endroit${p.formeBases === 'yoke' ? '' : ' : passe en bases cintrées (yoke), ou allonge les bases'}.`);
+    }
+    if (jeuPlateau < JEU_PLATEAU_MINI) {
+      problemes.push(`Le plateau passe à ${jeuPlateau.toFixed(0)} mm de la base côté transmission (${JEU_PLATEAU_MINI} mm conseillés) : base plus fine ou moins écartée près du boîtier, plateau plus petit ou ligne de chaîne plus large.`);
+    }
+    if (placeBase < p.diametreBases) {
+      problemes.push(`Entre le pneu et le plateau, il ne reste que ${Math.max(placeBase, 0).toFixed(0)} mm pour la base côté transmission, qui en fait ${p.diametreBases} : il faut une base aplatie ou en tôle à cet endroit${p.moyeu < 157 ? ', un moyeu 157 Super Boost (ligne de chaîne 56,5 mm, plus de place)' : ''}, ou des bases plus longues.`);
+    }
+    return {
+      L, R, largeurPneu, rayonPlateau, profil, yPatte, yBoite, largeurBoitier: p.largeurBoitier,
+      ligneChaine: p.ligneChaine, diametreBases: p.diametreBases, demiPneu,
+      jeuPneu, xJeuPneu, jeuPlateau, xJeuPlateau, ecartementNecessaire, placeBase, problemes,
+      reglages: { moyeu: p.moyeu, largeurBoitier: p.largeurBoitier, dentsPlateau: p.dentsPlateau, ligneChaine: p.ligneChaine, diametreBases: p.diametreBases, formeBases: p.formeBases, ecartementYoke: p.ecartementYoke },
+    };
+  }
+
   const api = {
+    PATTES, COURSE_COULISSANTE_DEFAUT, basesEffectives, vueDessus, VUE_DESSUS_DEFAUT, MOYEUX, BOITIERS,
     VERSION_VELOS, FOURCHES, ajusterPourFourche, DOUILLE_MINI, INSERTION_MINI_TIGE, HAUTEUR_SELLE_SUR_TIGE, FLECHE_MAX,
     RAYON_CINTRAGE_CONSEILLE, rayonCourbureMini, HAUTEUR_BOITIER_MINI, morphologie, RATIO_LEMOND,
     GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, calculer, jeuPneuTubeSelle,

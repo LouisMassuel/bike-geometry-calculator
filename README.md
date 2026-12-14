@@ -52,6 +52,16 @@ Le bilan affiche aussi le **rayon de cintrage** (200 mm conseillés, ≈ 6 × le
 
 Le bilan dessous donne le jeu entre le pneu et le tube et, si la roue touche, la courbure minimale, ou — si le pneu touche la partie droite et qu'aucune courbure ne suffit — les bases minimales avec courbure ou avec un tube droit.
 
+## Pattes arrière
+
+Section « Pattes arrière » (mon projet) : **fixes avec patte UDH** (patte universelle SRAM, compatible SRAM Transmission), **fixes avec une autre patte**, ou **coulissantes**. Avec des pattes coulissantes, on règle la course (20 mm par défaut) et la position de la roue : les bases du tableau sont la position la plus courte, et tous les calculs suivent la position choisie. Le bilan donne la plage de bases et d'empattement, et vérifie que la roue passe en position courte.
+
+## Vue de dessus des bases
+
+Section « Vue de dessus des bases » (mon projet) : un dessin des bases vues d'en haut, avec le pneu, la boîte de pédalier, le plateau et les pattes. Réglages : moyeu (142, 148 Boost, 157 Super Boost), boîte de pédalier, nombre de dents du plateau, ligne de chaîne, bases droites ou écartées par un yoke (écartement intérieur), largeur de la base côté plateau. Le bilan vérifie le jeu entre le pneu et les bases (5 mm conseillés de chaque côté), le jeu entre le plateau et la base (3 mm) et la place disponible pour la base entre le pneu et le plateau.
+
+Le pneu est modélisé avec une section ronde de la largeur du pneu, à la hauteur de l'axe ; le plateau fait 3 mm d'épaisseur sur la ligne de chaîne. C'est une vérification de principe, à confirmer avec le cadreur.
+
 ## La fourche
 
 En bas de page, la section « La fourche » agit sur « Mon projet » :

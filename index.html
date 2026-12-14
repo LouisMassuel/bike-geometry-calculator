@@ -182,6 +182,50 @@
 
     <hr class="divider">
 
+    <section class="pattes" aria-labelledby="h-pattes">
+      <h2 id="h-pattes">Pattes arrière <span class="sous-titre">— mon projet</span></h2>
+      <fieldset class="choix-pattes">
+        <legend class="visuellement-cache">Type de pattes arrière</legend>
+        <label class="carte-choix"><input type="radio" name="pattes" value="fixe-udh"> <span><strong>Fixes, patte UDH</strong><span class="aide-champ" id="aide-fixe-udh"></span></span></label>
+        <label class="carte-choix"><input type="radio" name="pattes" value="fixe-autre"> <span><strong>Fixes, autre patte</strong><span class="aide-champ" id="aide-fixe-autre"></span></span></label>
+        <label class="carte-choix"><input type="radio" name="pattes" value="coulissante"> <span><strong>Coulissantes</strong><span class="aide-champ" id="aide-coulissante"></span></span></label>
+      </fieldset>
+      <div id="reglage-coulissant" class="reglages-ligne" hidden>
+        <div class="reglage">
+          <label for="course-pattes">Course de réglage <span class="unite">mm</span></label>
+          <input id="course-pattes" type="number" min="5" max="40" step="1" inputmode="numeric">
+        </div>
+        <div class="reglage reglage-large">
+          <label for="position-pattes">Position de la roue <span class="unite">depuis la position la plus courte</span></label>
+          <div class="curseur">
+            <input type="range" id="position-pattes" min="0" max="20" step="1" value="0">
+            <output for="position-pattes" id="position-pattes-valeur" aria-hidden="true">0</output><span class="unite" aria-hidden="true">mm</span>
+          </div>
+        </div>
+      </div>
+      <p id="bilan-pattes" class="bilan" role="status" aria-live="polite"></p>
+    </section>
+
+    <hr class="divider">
+
+    <section class="vue-dessus" aria-labelledby="h-vue-dessus">
+      <h2 id="h-vue-dessus">Vue de dessus des bases <span class="sous-titre">— mon projet</span></h2>
+      <p class="aide">Les bases vues d'en haut, côté transmission en bas : place du pneu entre les bases et du plateau à côté de la base. Vérifie la largeur du pneu et la taille du plateau.</p>
+      <div class="reglages-grille">
+        <div><label for="vd-moyeu">Moyeu arrière</label><select id="vd-moyeu" data-vd="moyeu"></select></div>
+        <div><label for="vd-boitier">Boîte de pédalier</label><select id="vd-boitier" data-vd="largeurBoitier"></select></div>
+        <div><label for="vd-dents">Plateau <span class="unite">dents</span></label><input id="vd-dents" data-vd="dentsPlateau" type="number" min="20" max="44" step="1" inputmode="numeric"></div>
+        <div><label for="vd-ligne">Ligne de chaîne <span class="unite">mm</span></label><input id="vd-ligne" data-vd="ligneChaine" type="number" min="40" max="62" step="0.5" inputmode="decimal" aria-describedby="aide-ligne"><p id="aide-ligne" class="aide-champ">Boost : 52 ; Super Boost : 56,5. À vérifier selon le pédalier.</p></div>
+        <div><label for="vd-forme">Forme des bases</label><select id="vd-forme" data-vd="formeBases"><option value="droites">Droites, depuis la boîte</option><option value="yoke">Écartées par un yoke</option></select></div>
+        <div id="bloc-yoke"><label for="vd-yoke">Écartement intérieur du yoke <span class="unite">mm</span></label><input id="vd-yoke" data-vd="ecartementYoke" type="number" min="40" max="100" step="1" inputmode="numeric"></div>
+        <div><label for="vd-base">Largeur de la base côté plateau <span class="unite">mm</span></label><input id="vd-base" data-vd="diametreBases" type="number" min="6" max="30" step="1" inputmode="numeric" aria-describedby="aide-base"><p id="aide-base" class="aide-champ">Tube rond : son diamètre (≈ 22). Base aplatie ou en tôle : son épaisseur.</p></div>
+      </div>
+      <div id="dessin-dessus" class="dessin-dessus"></div>
+      <p id="bilan-dessus" class="bilan" role="status" aria-live="polite"></p>
+    </section>
+
+    <hr class="divider">
+
     <section class="fourche" aria-labelledby="h-fourche">
       <h2 id="h-fourche">La fourche <span class="sous-titre">— mon projet</span></h2>
       <div class="reglages-ligne">

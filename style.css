@@ -247,3 +247,30 @@ input.impose { background: var(--surface); color: var(--texte-doux); border-styl
 .sans-reference .bilan-cycliste tr > :nth-child(2) { display: none; }
 
 .note-maj { margin: .75rem 0 0; padding: .6rem .9rem; border-radius: var(--rayon); background: var(--surface); border-left: 4px solid var(--couleur-a); color: var(--texte); }
+
+/* Pattes */
+.choix-pattes { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .75rem; }
+.carte-choix { display: flex; gap: .6rem; align-items: flex-start; padding: .75rem .9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
+.carte-choix:has(input:checked) { border-color: var(--couleur-b); box-shadow: inset 4px 0 0 var(--couleur-b); }
+.carte-choix input { margin-top: .3rem; }
+.carte-choix .aide-champ { display: block; margin-top: .2rem; }
+.pattes .reglages-ligne { margin-top: 1rem; }
+.pattes label { font-weight: 600; display: block; margin-bottom: .35rem; }
+.pattes .carte-choix { font-weight: 400; margin: 0; }
+.reglage-large { flex: 1 1 320px; }
+
+/* Vue de dessus */
+.reglages-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .9rem 1.25rem; margin-top: .75rem; }
+.reglages-grille label { display: block; font-weight: 600; margin-bottom: .25rem; }
+.reglages-grille input, .reglages-grille select { width: 100%; }
+.dessin-dessus { margin-top: 1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: .5rem; }
+.dessin-dessus svg { width: 100%; height: auto; display: block; }
+.dessin-dessus .axe { stroke: var(--texte-doux); stroke-dasharray: 4 4; stroke-width: 1; }
+.dessin-dessus .pneu { fill: var(--texte-doux); fill-opacity: .18; stroke: var(--texte-doux); stroke-width: 1.5; }
+.dessin-dessus .base { fill: var(--couleur-b); fill-opacity: .85; }
+.dessin-dessus .boite { fill: var(--texte-doux); fill-opacity: .5; }
+.dessin-dessus .plateau { stroke: var(--texte); stroke-width: 3; stroke-linecap: round; }
+.dessin-dessus .moyeu { fill: var(--texte-doux); }
+.dessin-dessus .contact { fill: none; stroke: var(--alerte-texte); stroke-width: 2; }
+.dessin-dessus text { font: 12px var(--police); fill: var(--texte-doux); }
+.dessin-dessus * { vector-effect: non-scaling-stroke; }

@@ -226,3 +226,31 @@ test('29 pouces sur le cadre 32" : même cadre, vélo plus bas, boîtier trop ba
   assert.ok(r29.alertes.some((a) => a.startsWith('Boîtier très bas')));
   assert.ok(!r32.alertes.some((a) => a.startsWith('Boîtier très bas')));
 });
+
+test('pattes coulissantes : la position allonge les bases dans la limite de la course', () => {
+  const { basesEffectives } = require('../geometrie.js');
+  const p = { ...PRESETS.velo32Enve, pattes: 'coulissante', courseCoulissante: 20 };
+  assert.equal(basesEffectives({ ...p, positionPattes: 0 }), p.bases);
+  assert.equal(basesEffectives({ ...p, positionPattes: 12 }), p.bases + 12);
+  assert.equal(basesEffectives({ ...p, positionPattes: 50 }), p.bases + 20);
+  assert.equal(basesEffectives({ ...p, pattes: 'fixe-udh', positionPattes: 12 }), p.bases);
+  const e0 = calculer({ ...p, positionPattes: 0 }).cotes.empattement;
+  const e12 = calculer({ ...p, positionPattes: 12 }).cotes.empattement;
+  assert.ok(e12 > e0 + 11 && e12 < e0 + 12.1);
+});
+
+test('vue de dessus : pneu de 32" trop large pour des bases droites, passe avec un yoke et une base fine', () => {
+  const { vueDessus } = require('../geometrie.js');
+  const p = PRESETS.velo32Enve;
+  const droites = vueDessus(p);
+  assert.ok(droites.jeuPneu < 5);
+  assert.ok(droites.problemes.length > 0);
+  const yoke = vueDessus({ ...p, formeBases: 'yoke', ecartementYoke: 71, diametreBases: 12 });
+  assert.ok(yoke.jeuPneu >= 4.9);
+  assert.ok(yoke.jeuPlateau >= 2.9);
+  assert.equal(yoke.problemes.length, 0);
+  // Super Boost : plus de place pour la base côté plateau
+  assert.ok(vueDessus({ ...p, moyeu: 157, ligneChaine: 56.5 }).placeBase > droites.placeBase + 4);
+  // Pneu plus large : moins de jeu
+  assert.ok(vueDessus({ ...p, largeurPneu: 70 }).jeuPneu < droites.jeuPneu);
+});

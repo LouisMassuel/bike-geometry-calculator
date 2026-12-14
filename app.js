@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const {
-    calculer, PRESETS, GROUPE_PROJETS, VERSION_VELOS, CYCLISTE_DEFAUT, JANTES, FOURCHES, ajusterPourFourche, DOUILLE_MINI,
+    calculer, PRESETS, GROUPE_PROJETS, VERSION_VELOS, PATTES, COURSE_COULISSANTE_DEFAUT, vueDessus, VUE_DESSUS_DEFAUT, MOYEUX, BOITIERS, CYCLISTE_DEFAUT, JANTES, FOURCHES, ajusterPourFourche, DOUILLE_MINI,
     lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, morphologie, HAUTEUR_BOITIER_MINI,
   } = window.Geometrie;
 
@@ -547,6 +547,133 @@
     $('#bilan-cycliste tbody').innerHTML = lignes.join('');
   }
 
+  // ---------- Pattes arrière (mon projet) ----------
+  function brancherPattes() {
+    for (const [cle, def] of Object.entries(PATTES)) $(`#aide-${cle}`).textContent = def.details;
+    document.querySelectorAll('input[name="pattes"]').forEach((r) => r.addEventListener('change', () => {
+      etat.b.pattes = r.value;
+      if (r.value === 'coulissante') {
+        etat.b.courseCoulissante ??= COURSE_COULISSANTE_DEFAUT;
+        etat.b.positionPattes ??= 0;
+      }
+      rafraichir(true);
+    }));
+    $('#course-pattes').addEventListener('change', (e) => {
+      const v = parseFloat(e.target.value);
+      if (v >= 5 && v <= 40) {
+        etat.b.courseCoulissante = v;
+        etat.b.positionPattes = Math.min(etat.b.positionPattes || 0, v);
+        rafraichir(true);
+      }
+    });
+    $('#position-pattes').addEventListener('input', (e) => {
+      etat.b.positionPattes = +e.target.value;
+      rafraichir(false);
+    });
+  }
+
+  function afficherPattes(rb) {
+    const type = etat.b.pattes || 'fixe-udh';
+    document.querySelector(`input[name="pattes"][value="${type}"]`).checked = true;
+    const coulissante = type === 'coulissante';
+    $('#reglage-coulissant').hidden = !coulissante;
+    const bilan = $('#bilan-pattes');
+    if (!coulissante) {
+      bilan.className = 'bilan';
+      bilan.innerHTML = `${PATTES[type].nom} : bases de <strong>${Math.round(etat.b.bases)} mm</strong>, empattement de ${Math.round(rb.cotes.empattement)} mm.`;
+      return;
+    }
+    const course = etat.b.courseCoulissante ?? COURSE_COULISSANTE_DEFAUT;
+    const pos = Math.min(etat.b.positionPattes || 0, course);
+    $('#course-pattes').value = course;
+    const curseur = $('#position-pattes');
+    curseur.max = course;
+    curseur.value = pos;
+    curseur.setAttribute('aria-valuetext', `${pos} millimètres vers l'arrière`);
+    $('#position-pattes-valeur').textContent = pos;
+    // Les deux extrémités du réglage
+    const cyc = cyclisteEffectif();
+    const court = calculer({ ...etat.b, positionPattes: 0 }, cyc).cotes;
+    const long = calculer({ ...etat.b, positionPattes: course }, cyc).cotes;
+    const problemes = [];
+    if (court.jeuArriereTubeSelle < etat.b.jeuPneuMini) problemes.push(`en position courte, le pneu passe à ${Math.round(court.jeuArriereTubeSelle)} mm du tube de selle`);
+    const dessusCourt = vueDessus({ ...etat.b, positionPattes: 0 });
+    if (dessusCourt.problemes.length) problemes.push('en position courte, la vue de dessus signale un problème (voir ci-dessous)');
+    bilan.className = `bilan ${problemes.length ? 'bilan-ko' : 'bilan-ok'}`;
+    bilan.innerHTML = `<span aria-hidden="true">${problemes.length ? '✗' : '✓'}</span> Bases réglables de <strong>${Math.round(etat.b.bases)} à ${Math.round(etat.b.bases + course)} mm</strong> ` +
+      `(empattement ${Math.round(court.empattement)} à ${Math.round(long.empattement)} mm). Position actuelle : ${Math.round(etat.b.bases + pos)} mm.` +
+      (problemes.length ? `<br>Attention : ${problemes.join(' ; ')}.` : ' La roue passe sur toute la course.');
+  }
+
+  // ---------- Vue de dessus des bases (mon projet) ----------
+  function brancherVueDessus() {
+    $('#vd-moyeu').innerHTML = Object.entries(MOYEUX).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+    $('#vd-boitier').innerHTML = Object.entries(BOITIERS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+    document.querySelectorAll('[data-vd]').forEach((el) => el.addEventListener('change', () => {
+      const cle = el.dataset.vd;
+      const v = el.tagName === 'SELECT' && cle === 'formeBases' ? el.value : parseFloat(el.value);
+      if (cle !== 'formeBases' && !Number.isFinite(v)) return;
+      etat.b[cle] = v;
+      // Super Boost : ligne de chaîne plus large par défaut
+      if (cle === 'moyeu' && etat.b.ligneChaine === undefined) etat.b.ligneChaine = v === 157 ? 56.5 : 52;
+      rafraichir(true);
+    }));
+  }
+
+  function afficherVueDessus() {
+    const v = vueDessus(etat.b);
+    const r = v.reglages;
+    for (const el of document.querySelectorAll('[data-vd]')) {
+      if (document.activeElement !== el) el.value = String(r[el.dataset.vd]);
+    }
+    $('#bloc-yoke').hidden = r.formeBases !== 'yoke';
+
+    // Dessin : x = depuis le boîtier vers l'arrière (à gauche à l'écran, comme le schéma),
+    // y = latéral, côté transmission en bas
+    const X = (x) => -x;
+    const xMin = -(v.L + 70), xMax = 95, yMax = 95;
+    const pneu = [];
+    for (let i = 0; i <= 120; i++) {
+      const x = v.L - v.R + (2 * v.R * i) / 120;
+      if (x > v.L + 70) break;
+      pneu.push([x, v.demiPneu(Math.min(x, 2 * v.L - x))]);
+    }
+    const contourPneu = pneu.map(([x, h]) => `${X(x)},${-h}`).concat(pneu.slice().reverse().map(([x, h]) => `${X(x)},${h}`)).join(' ');
+    const base = (signe) => v.profil.map((q) => `${X(q.x)},${signe * q.interieur}`)
+      .concat(v.profil.slice().reverse().map((q) => `${X(q.x)},${signe * q.exterieur}`)).join(' ');
+    const marques = [];
+    if (v.jeuPneu < 5) marques.push(`<circle class="contact" cx="${X(v.xJeuPneu)}" cy="${v.profil.find((q) => q.x >= v.xJeuPneu).interieur}" r="9"/>`);
+    if (v.jeuPlateau < 3) marques.push(`<circle class="contact" cx="${X(v.xJeuPlateau)}" cy="${v.ligneChaine - 1.5}" r="9"/>`);
+    $('#dessin-dessus').innerHTML = `
+      <svg viewBox="${xMin} ${-yMax} ${xMax - xMin} ${2 * yMax}" role="img" aria-labelledby="dessus-titre">
+        <title id="dessus-titre">Vue de dessus des bases, du pneu et du plateau de mon projet</title>
+        <line class="axe" x1="${xMin}" y1="0" x2="${xMax}" y2="0"/>
+        <polygon class="pneu" points="${contourPneu}"/>
+        <rect class="boite" x="-21" y="${-v.largeurBoitier / 2}" width="42" height="${v.largeurBoitier}" rx="4"/>
+        <polygon class="base" points="${base(-1)}"/>
+        <polygon class="base" points="${base(1)}"/>
+        <rect class="moyeu" x="${X(v.L) - 6}" y="${-v.yPatte - 6}" width="12" height="6"/>
+        <rect class="moyeu" x="${X(v.L) - 6}" y="${v.yPatte}" width="12" height="6"/>
+        <line class="plateau" x1="${-v.rayonPlateau}" y1="${v.ligneChaine}" x2="${v.rayonPlateau}" y2="${v.ligneChaine}"/>
+        ${marques.join('')}
+        <text x="${X(v.L) + 8}" y="${-v.yPatte - 10}" font-size="11">pattes (${r.moyeu})</text>
+        <text x="${-v.rayonPlateau}" y="${v.ligneChaine + 16}" font-size="11">plateau ${r.dentsPlateau} dents</text>
+        <text x="${X(v.L - v.R / 2)}" y="-4" font-size="11" text-anchor="middle">pneu ${Math.round(v.largeurPneu)} mm</text>
+        <text x="-20" y="${-v.largeurBoitier / 2 - 8}" font-size="11">boîtier</text>
+      </svg>`;
+
+    const bilan = $('#bilan-dessus');
+    const lignes = [
+      `Jeu pneu ↔ bases : <strong>${v.jeuPneu.toFixed(0)} mm</strong> de chaque côté (5 mm conseillés) — écartement intérieur nécessaire : ${Math.ceil(v.ecartementNecessaire)} mm.`,
+      `Jeu plateau ↔ base : <strong>${v.jeuPlateau.toFixed(0)} mm</strong> (3 mm conseillés).`,
+      `Place pour la base côté plateau, entre pneu et plateau : <strong>${Math.max(v.placeBase, 0).toFixed(0)} mm</strong> (base actuelle : ${r.diametreBases} mm).`,
+    ];
+    bilan.className = `bilan ${v.problemes.length ? 'bilan-ko' : 'bilan-ok'}`;
+    bilan.innerHTML = (v.problemes.length
+      ? `<span aria-hidden="true">✗</span> ${v.problemes.length > 1 ? 'Problèmes' : 'Problème'} :<ul>${v.problemes.map((t) => `<li>${t}</li>`).join('')}</ul>`
+      : '<span aria-hidden="true">✓</span> Le pneu et le plateau passent.<br>') + lignes.join('<br>');
+  }
+
   // ---------- Roues 29 / 32 (mon projet) ----------
   const JANTE_29 = 622;
   const JANTE_32 = 686;
@@ -723,7 +850,8 @@
 
   /** Clé du vélo de référence dont les cotes sont identiques, ou '' si personnalisé. */
   function referenceDe(geo) {
-    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]).concat('flecheCintrage', 'partieDroiteTubeSelle', 'jonctionTubeHorizontal');
+    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]).concat('flecheCintrage', 'partieDroiteTubeSelle', 'jonctionTubeHorizontal',
+      'pattes', 'positionPattes', 'courseCoulissante', ...Object.keys(VUE_DESSUS_DEFAUT));
     const trouve = Object.entries(PRESETS).find(([, p]) =>
       cles.every((k) => (p[k] ?? null) === (geo[k] ?? null) || Math.abs(p[k] - geo[k]) < 1e-9));
     return trouve ? trouve[0] : '';
@@ -748,6 +876,8 @@
     afficherDegagement(rb);
     afficherFourche(rb);
     afficherRoues(rb);
+    afficherPattes(rb);
+    afficherVueDessus();
     afficherCycliste(ra, rb);
     afficherSchema(ra, rb);
     history.replaceState(null, '', `#${encoder()}`);
@@ -761,5 +891,7 @@
   brancherCycliste();
   brancherFourche();
   brancherRoues();
+  brancherPattes();
+  brancherVueDessus();
   rafraichir(true);
 })();
