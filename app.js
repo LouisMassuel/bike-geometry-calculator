@@ -44,6 +44,8 @@
     ['gardePedale', 'Garde au sol pédale', 'mm'],
     ['axeCouronne', 'Axe-couronne nécessaire', 'mm'],
     ['tubeHorizontalEffectif', 'Tube horizontal effectif', 'mm'],
+    ['enjambement', 'Hauteur du tube horizontal (mi-longueur)', 'mm'],
+    ['margeEnjambement', 'Marge sous l\'entrejambe chaussé', 'mm'],
     ['angleTubeHorizontal', 'Pente du tube horizontal', '°'],
     ['reachCintre', 'Reach au cintre', 'mm'],
     ['stackCintre', 'Stack au cintre', 'mm'],
@@ -57,6 +59,7 @@
     ['flecheMinimale', 'Courbure (flèche) minimale du tube de selle', 'mm'],
     ['basesMinimalesTubeDroit', 'Bases minimales avec tube droit', 'mm'],
     ['basesMinimalesAvecCourbe', 'Bases minimales avec courbure maximale', 'mm'],
+    ['rayonCintrage', 'Rayon de cintrage du tube de selle', 'mm'],
     ['tigeMini', 'Tige de selle : longueur minimale', 'mm'],
     ['tigeMaxi', 'Tige de selle : longueur maximale', 'mm'],
     ['jeuAvantDiagonal', 'Jeu pneu avant ↔ tube diagonal', 'mm'],
@@ -70,10 +73,10 @@
   };
 
   // Cotes de dégagement : en rouge dans les résultats quand elles passent sous zéro
-  const DEGAGEMENTS = ['margeOrteils', 'margeAxePedale', 'jeuArriereTubeSelle', 'jeuAvantDiagonal', 'jeuCouronne', 'gardePedale'];
+  const DEGAGEMENTS = ['margeEnjambement', 'margeOrteils', 'margeAxePedale', 'jeuArriereTubeSelle', 'jeuAvantDiagonal', 'jeuCouronne', 'gardePedale'];
 
   const $ = (s) => document.querySelector(s);
-  const fmt = (v, u) => (!Number.isFinite(v) ? '—' : u === '°' ? v.toFixed(1) : v.toFixed(0));
+  const fmt = (v, u) => (!Number.isFinite(v) ? (v === Infinity ? '∞' : '—') : u === '°' ? v.toFixed(1) : v.toFixed(0));
 
   // ---------- Formulaire ----------
   function construireFormulaire() {
@@ -180,6 +183,7 @@
     });
     $('#pointure').value = etat.cycliste.pointure;
     $('#chaussure').value = etat.cycliste.longueurChaussure || '';
+    $('#entrejambe').value = etat.cycliste.entrejambe || '';
     $('#chaussure').placeholder = `auto ≈ ${Math.round(longueurChaussureEstimee(etat.cycliste.pointure))}`;
     $('#nom-a').value = etat.a.nom;
     $('#nom-b').value = etat.b.nom;
@@ -220,8 +224,8 @@
     return `<g class="${classe}">
       <g class="roues">${c(P.axeArriere, P.rayon)}${c(P.axeAvant, P.rayon)}</g>
       <g class="cadre">
-        ${l(P.BB, P.axeArriere)}${l(P.axeArriere, P.hautTubeSelle)}<polyline points="${P.tubeSelle.map((q) => `${q.x},${-q.y}`).join(' ')}"/>
-        ${l(P.hautTubeSelle, P.hautDouille)}${l(P.BB, P.attacheDiagonal)}${l(P.hautDouille, P.basDouille)}
+        ${l(P.BB, P.axeArriere)}${l(P.axeArriere, P.jonctionTH)}<polyline points="${P.tubeSelle.map((q) => `${q.x},${-q.y}`).join(' ')}"/>
+        ${l(P.jonctionTH, P.hautDouille)}${l(P.BB, P.attacheDiagonal)}${l(P.hautDouille, P.basDouille)}
       </g>
       <g class="fourche">${l(P.couronne, P.axeAvant)}</g>
       <g class="pilotage">${l(P.hautTubeSelle, P.selle)}${l(P.hautDouille, P.centrePotence)}${l(P.centrePotence, P.brideCintre)}${l(P.brideCintre, P.cintre)}</g>
@@ -457,6 +461,11 @@
       const v = parseFloat(e.target.value);
       if (v >= 30 && v <= 55) { etat.cycliste.pointure = v; rafraichir(false); majPlaceholderChaussure(); }
     });
+    $('#entrejambe').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      etat.cycliste.entrejambe = v >= 500 && v <= 1100 ? v : null;
+      rafraichir(false);
+    });
     $('#chaussure').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
       etat.cycliste.longueurChaussure = v >= 200 && v <= 400 ? v : null;
@@ -473,6 +482,7 @@
     angleSelle: { pas: 0.5, min: 65, max: 80 },
     partieDroiteTubeSelle: { pas: 10, min: 50, max: 400 },
     longueurTubeSelle: { pas: 10, min: 300, max: 650 },
+    jonctionTubeHorizontal: { pas: 10, min: 250, max: 650 },
   };
 
   function brancherDegagement() {
@@ -490,8 +500,9 @@
         etat.b[cle] = Math.min(max, Math.max(min, Math.round(v / pas) * pas));
         rafraichir(true);
       };
-      bloc.querySelector('.moins').addEventListener('click', () => fixer(etat.b[cle] - pas));
-      bloc.querySelector('.plus').addEventListener('click', () => fixer(etat.b[cle] + pas));
+      const actuel = () => etat.b[cle] ?? (cle === 'jonctionTubeHorizontal' ? etat.b.longueurTubeSelle : 0);
+      bloc.querySelector('.moins').addEventListener('click', () => fixer(actuel() - pas));
+      bloc.querySelector('.plus').addEventListener('click', () => fixer(actuel() + pas));
       champ.addEventListener('change', () => fixer(parseFloat(champ.value)));
     });
   }
@@ -505,6 +516,7 @@
     $('#stepper-angleSelle').value = +etat.b.angleSelle.toFixed(2);
     $('#stepper-partieDroiteTubeSelle').value = Math.round(rb.cotes.partieDroite);
     $('#stepper-longueurTubeSelle').value = +etat.b.longueurTubeSelle.toFixed(1);
+    $('#stepper-jonctionTubeHorizontal').value = Math.round(rb.cotes.jonctionTubeHorizontal);
     const c = rb.cotes;
     const ok = c.jeuArriereTubeSelle >= etat.b.jeuPneuMini;
     const pistes = [];
@@ -515,11 +527,20 @@
     }
     if (!ok && Number.isFinite(c.basesMinimalesTubeDroit)) pistes.push(`des bases d'au moins <strong>${Math.ceil(c.basesMinimalesTubeDroit)} mm</strong> avec un tube droit`);
     const tigeOk = c.partieDroite >= Geometrie.INSERTION_MINI_TIGE;
-    $('#bilan-degagement').className = `bilan ${ok && tigeOk ? 'bilan-ok' : 'bilan-ko'}`;
+    const enjambementOk = !(c.margeEnjambement < 0);
+    $('#bilan-degagement').className = `bilan ${ok && tigeOk && enjambementOk ? 'bilan-ok' : 'bilan-ko'}`;
     $('#bilan-degagement').innerHTML =
       `<span aria-hidden="true">${ok ? '✓' : '✗'}</span> Jeu pneu ↔ tube de selle : <strong>${c.jeuArriereTubeSelle.toFixed(0)} mm</strong> ` +
       `(minimum souhaité ${etat.b.jeuPneuMini} mm)` +
       (ok ? ' — la roue passe.' : ` — il faut ${pistes.join(', ou ')}.`) +
+      (etat.b.flecheCintrage > 0
+        ? `<br><span aria-hidden="true">${c.rayonCintrage >= Geometrie.RAYON_CINTRAGE_CONSEILLE ? '✓' : '⚠'}</span> Cintrage : rayon de <strong>${Math.round(c.rayonCintrage)} mm</strong>` +
+          (c.rayonCintrage >= Geometrie.RAYON_CINTRAGE_CONSEILLE ? ' — courbe douce, facile à cintrer.' : ` — serré, ${ Geometrie.RAYON_CINTRAGE_CONSEILLE } mm conseillés : allonge le tube de selle ou réduis la courbure.`)
+        : '') +
+      (Number.isFinite(c.margeEnjambement)
+        ? `<br><span aria-hidden="true">${c.margeEnjambement >= 25 ? '✓' : c.margeEnjambement >= 0 ? '⚠' : '✗'}</span> Enjambement : tube horizontal à <strong>${Math.round(c.enjambement)} mm</strong>, ` +
+          (c.margeEnjambement >= 0 ? `${Math.round(c.margeEnjambement)} mm sous ton entrejambe chaussé.` : `${Math.round(-c.margeEnjambement)} mm au-dessus de ton entrejambe chaussé : baisse la jonction du tube horizontal.`)
+        : `<br>Enjambement : tube horizontal à ${Math.round(c.enjambement)} mm du sol (renseigne ton entrejambe en haut de page pour le vérifier).`) +
       `<br><span aria-hidden="true">${tigeOk ? '✓' : '✗'}</span> Tige de selle droite : ` +
       (tigeOk
         ? `une tige de <strong>${Math.ceil(c.tigeMini)} à ${Math.floor(c.tigeMaxi)} mm</strong> de long (enfoncée de ${Geometrie.INSERTION_MINI_TIGE} à ${Math.round(c.partieDroite)} mm, selle à ${etat.b.hauteurSelle} mm).`
@@ -579,7 +600,7 @@
 
   /** Clé du vélo de référence dont les cotes sont identiques, ou '' si personnalisé. */
   function referenceDe(geo) {
-    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]).concat('flecheCintrage', 'partieDroiteTubeSelle');
+    const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]).concat('flecheCintrage', 'partieDroiteTubeSelle', 'jonctionTubeHorizontal');
     const trouve = Object.entries(PRESETS).find(([, p]) =>
       cles.every((k) => Math.abs(p[k] - geo[k]) < 1e-9));
     return trouve ? trouve[0] : '';

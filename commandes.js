@@ -29,6 +29,7 @@
     longueurDouille: ['longueur de douille', 'mm', 'longueur de douille', 'longueur douille', 'douille', 'tube de direction'],
     bases: ['bases', 'mm', 'bases', 'base', 'chainstay', 'cs'],
     dropBoitier: ['drop du boîtier', 'mm', 'drop du boitier', 'drop boitier', 'bb drop', 'drop'],
+    jonctionTubeHorizontal: ['hauteur du tube horizontal', 'mm', 'hauteur du tube horizontal', 'jonction du tube horizontal', 'jonction', 'tube horizontal'],
     partieDroiteTubeSelle: ['partie droite du tube de selle', 'mm', 'partie droite du tube de selle', 'partie droite', 'insertion tige', 'insertion'],
     flecheCintrage: ['courbure du tube de selle', 'mm', 'courbure du tube de selle', 'courbure tube de selle', 'cintrage du tube de selle', 'courbure', 'cintrage', 'fleche'],
     longueurTubeSelle: ['tube de selle', 'mm', 'longueur du tube de selle', 'longueur tube de selle', 'tube de selle', 'tube selle'],
@@ -125,6 +126,14 @@
       const avant = etat.cycliste.pointure;
       etat.cycliste.pointure = v;
       return { ok: true, texte: `Pointure : ${fmt(avant)} → ${fmt(v)}` };
+    }
+    m = t.match(/^entrejambe\s+(\d+(?:\.\d+)?)\s*(mm|cm)?$/);
+    if (m) {
+      let v = parseFloat(m[1]);
+      if (m[2] === 'cm' || v < 150) v *= 10;
+      if (v < 500 || v > 1100) return { ok: false, texte: 'Entrejambe hors limites (50 à 110 cm).' };
+      etat.cycliste.entrejambe = v;
+      return { ok: true, texte: `Entrejambe → ${v} mm` };
     }
     m = t.match(/^(?:longueur (?:de )?)?chaussures?\s+(auto|\d+(?:\.\d+)?)\s*(?:mm)?$/);
     if (m) {

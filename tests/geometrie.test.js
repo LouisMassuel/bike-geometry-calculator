@@ -174,10 +174,33 @@ test('reach minimal sans chevauchement des orteils', () => {
   assert.equal(p.angleSelle, PRESETS.velo32.angleSelle);
 });
 
-test('projet 32" ENVE : roue arrière dégagée avec une partie droite de 150 mm pour la tige', () => {
+test('projet 32" ENVE : roue dégagée, tige droite, courbe douce, tube horizontal à la même hauteur', () => {
+  const { RAYON_CINTRAGE_CONSEILLE } = require('../geometrie.js');
   const p = PRESETS.velo32Enve;
   const r = calculer(p);
   assert.ok(r.cotes.jeuArriereTubeSelle >= p.jeuPneuMini);
-  assert.equal(r.cotes.partieDroite, 150);
+  assert.equal(r.cotes.partieDroite, 170);
+  assert.ok(r.cotes.tigeMini <= 300 && r.cotes.tigeMaxi >= 300, 'une tige de 300 mm rentre');
+  assert.ok(r.cotes.rayonCintrage >= RAYON_CINTRAGE_CONSEILLE, 'courbe douce');
+  assert.equal(r.cotes.jonctionTubeHorizontal, 480);
   assert.equal(r.alertes.length, 0);
+});
+
+test('rayon de cintrage : un cercle connu', () => {
+  const { rayonCourbureMini } = require('../geometrie.js');
+  const pts = Array.from({ length: 50 }, (_, i) => ({ x: 300 * Math.cos(i / 50), y: 300 * Math.sin(i / 50) }));
+  proche(rayonCourbureMini(pts), 300, 1e-6, 'rayon');
+});
+
+test('enjambement : alerte si le tube horizontal dépasse l\'entrejambe chaussé', () => {
+  const p = PRESETS.velo32Enve;
+  const haut = calculer(p, { pointure: 43, entrejambe: 800 });
+  assert.ok(haut.alertes.some((a) => a.includes('Tube horizontal trop haut')));
+  const ok = calculer(p, { pointure: 43, entrejambe: 900 });
+  assert.ok(ok.cotes.margeEnjambement >= 25);
+  // Baisser la jonction baisse le tube horizontal
+  const bas = calculer({ ...p, jonctionTubeHorizontal: 400 }, { pointure: 43, entrejambe: 830 });
+  assert.ok(bas.cotes.enjambement < haut.cotes.enjambement);
+  // Sans entrejambe : pas de vérification
+  assert.ok(Number.isNaN(calculer(p).cotes.margeEnjambement));
 });

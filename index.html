@@ -34,7 +34,11 @@
           <label for="chaussure">Longueur de chaussure <span class="unite">mm, facultatif</span></label>
           <input id="chaussure" type="number" min="200" max="400" step="1" inputmode="numeric" aria-describedby="aide-chaussure">
         </div>
-        <p id="aide-chaussure" class="aide">Longueur hors tout, du talon au bout. Vide : estimée d'après la pointure.</p>
+        <div>
+          <label for="entrejambe">Entrejambe <span class="unite">mm, pieds nus</span></label>
+          <input id="entrejambe" type="number" min="500" max="1100" step="5" inputmode="numeric" placeholder="ex. 830">
+        </div>
+        <p id="aide-chaussure" class="aide">Chaussure : longueur hors tout, du talon au bout ; vide, elle est estimée d'après la pointure. Entrejambe : sert à vérifier que tu peux enjamber le tube horizontal.</p>
       </fieldset>
     </section>
 
@@ -75,7 +79,7 @@
     <hr class="divider">
 
     <section class="degagement" aria-labelledby="h-degagement">
-      <h2 id="h-degagement">Dégager la roue arrière <span class="sous-titre">— mon projet</span></h2>
+      <h2 id="h-degagement">Tube de selle et roue arrière <span class="sous-titre">— mon projet</span></h2>
 
       <div class="reglage-large">
         <label for="fleche">Courbure du tube de selle <span class="unite">(flèche vers l'avant, en mm)</span></label>
@@ -109,6 +113,14 @@
             <button type="button" class="moins" aria-label="Raccourcir la partie droite de 10 mm">−</button>
             <input type="number" id="stepper-partieDroiteTubeSelle" step="10" inputmode="numeric">
             <button type="button" class="plus" aria-label="Allonger la partie droite de 10 mm">+</button>
+          </div>
+        </div>
+        <div class="reglage">
+          <label for="stepper-jonctionTubeHorizontal">Hauteur du tube horizontal <span class="unite">mm, jonction sur le tube de selle</span></label>
+          <div class="stepper" data-cle="jonctionTubeHorizontal">
+            <button type="button" class="moins" aria-label="Baisser le tube horizontal de 10 mm">−</button>
+            <input type="number" id="stepper-jonctionTubeHorizontal" step="10" inputmode="numeric">
+            <button type="button" class="plus" aria-label="Monter le tube horizontal de 10 mm">+</button>
           </div>
         </div>
         <div class="reglage">

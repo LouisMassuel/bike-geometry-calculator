@@ -38,6 +38,8 @@
    * @property {number} dropBoitier         hauteur des axes au-dessus du BB (mm)
    * @property {number} longueurTubeSelle   longueur du tube de selle, centre-haut (mm)
    * @property {number} [flecheCintrage]    courbure du bas du tube de selle vers l'avant (mm, 0 = droit)
+   * @property {number} [partieDroiteTubeSelle]  partie droite en haut du tube, pour la tige (mm)
+   * @property {number} [jonctionTubeHorizontal]  jonction du tube horizontal, mesurée le long du tube de selle depuis le boîtier (mm)
    * @property {number} attacheDiagonal     attache du tube diagonal sous le haut de la douille (mm)
    * @property {number} hauteurSousPotence  cuvette haute + entretoises + ½ hauteur potence (mm)
    * @property {number} longueurPotence     (mm)
@@ -54,6 +56,7 @@
    * @typedef {Object} Cycliste
    * @property {number} pointure            pointure européenne
    * @property {number|null} [longueurChaussure]  longueur hors tout de la chaussure (mm), estimée si absente
+   * @property {number|null} [entrejambe]  entrejambe pieds nus (mm), pour vérifier l'enjambement
    */
 
   /** Distance d'un point P à la droite passant par A et B. */
@@ -77,6 +80,11 @@
   const HAUTEUR_SELLE_SUR_TIGE = 45; // mm, du chariot au dessus de la selle (estimation)
   const PARTIE_DROITE_DEFAUT = 150;
   const FLECHE_MAX = 80;             // mm, courbure maximale proposée
+  // Rayon de cintrage conseillé : ≈ 6 × le diamètre d'un tube de selle (34,9 mm),
+  // une courbe douce qu'un cadreur cintre sans difficulté particulière
+  const RAYON_CINTRAGE_CONSEILLE = 200;
+  const EPAISSEUR_CHAUSSURE = 20;    // mm ajoutés à l'entrejambe (mesurée pieds nus)
+  const MARGE_ENJAMBEMENT = 25;      // mm de marge conseillée au-dessus du tube horizontal
 
   function lignesTubeSelle(axeArriere, angleSelleDeg, longueurTube, fleche, partieDroite = PARTIE_DROITE_DEFAUT) {
     const sa = rad(angleSelleDeg);
@@ -98,6 +106,19 @@
     }
     pts.push({ x: dir.x * longueurTube, y: dir.y * longueurTube });
     return pts;
+  }
+
+  /** Plus petit rayon de courbure le long d'une polyligne (cercle par 3 points consécutifs). */
+  function rayonCourbureMini(pts) {
+    let r = Infinity;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+      const aire2 = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+      if (aire2 < 1e-9) continue;
+      const ab = Math.hypot(b.x - a.x, b.y - a.y), bc = Math.hypot(c.x - b.x, c.y - b.y), ca = Math.hypot(a.x - c.x, a.y - c.y);
+      r = Math.min(r, (ab * bc * ca) / (2 * aire2));
+    }
+    return r;
   }
 
   /** Distance d'un point P au segment [A, B]. */
@@ -187,6 +208,12 @@
     const partieDroite = partieDroiteDe(p);
     const tubeSelle = lignesTubeSelle(axeArriere, p.angleSelle, p.longueurTubeSelle, fleche, partieDroite);
     const debutPartieDroite = tubeSelle[tubeSelle.length - 2];
+    // Jonction du tube horizontal (et des haubans) sur la partie droite du tube de selle.
+    // Par défaut en haut du tube ; plus bas, le tube de selle dépasse au-dessus.
+    const debutDroite = p.longueurTubeSelle - partieDroite;
+    const jonction = Math.min(Math.max(p.jonctionTubeHorizontal ?? p.longueurTubeSelle, debutDroite), p.longueurTubeSelle);
+    const jonctionTH = ajoute(BB, dirSelle, jonction);
+    const rayonCintrage = fleche > 0 ? rayonCourbureMini(tubeSelle.slice(0, -1)) : Infinity;
     const selle = ajoute(BB, dirSelle, p.hauteurSelle);
 
     // Tube diagonal
@@ -231,7 +258,12 @@
       gardePedale: hauteurBoitier - p.longueurManivelle,
       axeCouronne,
       tubeHorizontalEffectif: p.reach + p.stack / Math.tan(sa),
-      angleTubeHorizontal: deg(Math.atan2(hautDouille.y - hautTubeSelle.y, hautDouille.x - hautTubeSelle.x)),
+      angleTubeHorizontal: deg(Math.atan2(hautDouille.y - jonctionTH.y, hautDouille.x - jonctionTH.x)),
+      // Hauteur au-dessus du sol du dessus du tube horizontal, à mi-longueur
+      enjambement: (jonctionTH.y + hautDouille.y) / 2 - solY + 18,
+      jonctionTubeHorizontal: jonction,
+      depassementTubeSelle: p.longueurTubeSelle - jonction,
+      rayonCintrage,
       reculSelle: -selle.x,
       hauteurSelleSol: selle.y - solY,
       reachCintre: cintre.x,
@@ -257,7 +289,7 @@
 
     const points = {
       BB, hautDouille, basDouille, couronne, axeArriere, axeAvant,
-      hautTubeSelle, tubeSelle, debutPartieDroite, selle, attacheDiagonal, axePedale, boutChaussure, talon, centrePotence, brideCintre, cintre,
+      hautTubeSelle, tubeSelle, debutPartieDroite, jonctionTH, selle, attacheDiagonal, axePedale, boutChaussure, talon, centrePotence, brideCintre, cintre,
       solY, rayon: r,
     };
 
@@ -286,6 +318,19 @@
     if (jeuAvantDiagonal < p.jeuPneuMini) {
       alertes.push(`Pneu avant trop près du tube diagonal (${jeuAvantDiagonal.toFixed(0)} mm) : remonte l'attache sur la douille.`);
     }
+    if (cycliste.entrejambe > 0) {
+      cotes.margeEnjambement = cycliste.entrejambe + EPAISSEUR_CHAUSSURE - cotes.enjambement;
+      if (cotes.margeEnjambement < 0) {
+        alertes.push(`Tube horizontal trop haut : ${Math.round(cotes.enjambement)} mm à mi-longueur, au-dessus de ton entrejambe chaussé (${cycliste.entrejambe + EPAISSEUR_CHAUSSURE} mm). Baisse la jonction du tube horizontal sur le tube de selle.`);
+      } else if (cotes.margeEnjambement < MARGE_ENJAMBEMENT) {
+        avertissements.push(`Enjambement juste : ${Math.round(cotes.margeEnjambement)} mm de marge sous l'entrejambe chaussé (${MARGE_ENJAMBEMENT} mm conseillés).`);
+      }
+    } else {
+      cotes.margeEnjambement = NaN;
+    }
+    if (rayonCintrage < RAYON_CINTRAGE_CONSEILLE) {
+      avertissements.push(`Cintrage serré : rayon de ${Math.round(rayonCintrage)} mm (${RAYON_CINTRAGE_CONSEILLE} mm conseillés pour une courbe douce). Allonge le tube de selle ou la partie cintrée, ou réduis la courbure.`);
+    }
     if (partieDroite < INSERTION_MINI_TIGE) {
       alertes.push(`Partie droite du tube de selle trop courte (${Math.round(partieDroite)} mm) : une tige droite doit s'enfoncer d'au moins ${INSERTION_MINI_TIGE} mm.`);
     }
@@ -306,7 +351,7 @@
    * Longueur de chaussure estimée : pointure × 2/3 cm (point de Paris) + 10 mm.
    */
   const DEPASSEMENT_ORTEILS = 0.34;
-  const CYCLISTE_DEFAUT = { pointure: 43, longueurChaussure: null };
+  const CYCLISTE_DEFAUT = { pointure: 43, longueurChaussure: null, entrejambe: null };
 
   function longueurChaussureEstimee(pointure) {
     return (pointure * 20) / 3 + 10;
@@ -462,7 +507,10 @@
     reach: 426,
     // Choix 4 « vélo court et vif » : tube de selle allongé pour monter la partie droite
     // (150 mm pour la tige) au-dessus du pneu, bas du tube cintré, bases les plus courtes possibles
-    longueurTubeSelle: 480, partieDroiteTubeSelle: 150, flecheCintrage: 28, bases: 455,
+    // Courbe douce : tube de selle prolongé à 540 mm (dépasse de 60 mm au-dessus du tube horizontal,
+    // qui reste à sa hauteur : jonction à 480 mm). Partie droite de 170 mm pour une tige de 300 mm,
+    // courbure de 15 mm sur 370 mm de long (rayon ≈ 350 mm).
+    bases: 455, longueurTubeSelle: 540, partieDroiteTubeSelle: 170, flecheCintrage: 15, jonctionTubeHorizontal: 480,
     fourche: 'enve-mountain-boost', adaptationFourche: 'stack', offsetFourche: 52,
     avantFourche: { stack: PRESETS.velo32.stack, longueurDouille: PRESETS.velo32.longueurDouille, offsetFourche: PRESETS.velo32.offsetFourche },
   });
@@ -495,6 +543,7 @@
 
   const api = {
     FOURCHES, ajusterPourFourche, DOUILLE_MINI, INSERTION_MINI_TIGE, HAUTEUR_SELLE_SUR_TIGE, FLECHE_MAX,
+    RAYON_CINTRAGE_CONSEILLE, rayonCourbureMini,
     GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, calculer, jeuPneuTubeSelle,
     margeOrteilsPour, lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 

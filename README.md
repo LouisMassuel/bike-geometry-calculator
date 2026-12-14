@@ -32,13 +32,16 @@ Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 - **Pointure** (EU) et **longueur de chaussure** (mm, facultative) en haut de page, communes aux deux vélos. Sans longueur, elle est estimée : pointure × 2/3 cm + 10 mm (≈ 297 mm en 43). Le bout de la chaussure est placé à 34 % de sa longueur devant l'axe de pédale (cale sous l'avant-pied), manivelle pointée vers l'axe avant : c'est la position qui touche quand on braque.
 - **Jante** (26, 27.5, 29, 32") et **pneu** dans le tableau, par vélo. Le pneu se saisit en pouces VTT (`2.4`, `2,4"`) ou en mm (`61`, `61 mm`) : sous 10, ce sont des pouces. Le diamètre extérieur est recalculé (hauteur de flanc ≈ largeur du pneu, recoupé avec des mesures : 29 × 3.0 ≈ 775 mm, 32 × 2.25 ≈ 800 mm), et reste modifiable pour y mettre une mesure.
 
-## Dégager la roue arrière
+## Tube de selle et roue arrière
 
 Au-dessus du tableau, trois réglages agissent sur « Mon projet » :
 
 - **Courbure du tube de selle** : la flèche, en mm, dont le bas du tube se cintre vers l'avant. Le boîtier ne bouge pas ; le creux maximal se place en face du pneu (courbe sans cassure).
 - **Partie droite pour la tige** : longueur droite gardée en haut du tube, sur la ligne de l'angle de selle, pour y enfoncer une tige de selle droite (au moins 100 mm). Seul le bas du tube se cintre. Le bilan donne la plage de longueur de tige utilisable.
-- **Longueur du tube de selle**, avec − et + : un tube plus long monte la partie droite au-dessus du pneu.
+- **Longueur du tube de selle**, avec − et + : un tube plus long monte la partie droite au-dessus du pneu et laisse plus de longueur à la courbe, donc un cintrage plus doux.
+- **Hauteur du tube horizontal** : jonction du tube horizontal (et des haubans) sur la partie droite du tube de selle. Plus bas que le haut du tube, le tube de selle dépasse au-dessus, comme sur beaucoup de cadres modernes.
+
+Le bilan affiche aussi le **rayon de cintrage** (200 mm conseillés, ≈ 6 × le diamètre du tube, pour une courbe douce facile à cintrer) et, si l'**entrejambe** est renseigné en haut de page, la hauteur du tube horizontal à mi-longueur comparée à l'entrejambe chaussé (+ 20 mm, 25 mm de marge conseillés).
 - **Longueur des bases**, avec − et + (pas de 5 mm).
 - **Angle du tube de selle**, avec − et + (pas de 0,5°).
 
@@ -70,7 +73,8 @@ Au lieu de modifier les champs un par un, tu peux écrire ce que tu veux changer
 | `B roue 830` | diamètre de roue en mm |
 | `B courbure 35` | courbure (flèche) du tube de selle en mm |
 | `B pneu 2.6`, `pneu 65 mm`, `A jante 29` | pneu en pouces ou en mm, jante ; le diamètre suit |
-| `pointure 44`, `chaussure 305`, `chaussure auto` | pied du cycliste |
+| `pointure 44`, `chaussure 305`, `chaussure auto`, `entrejambe 83 cm` | cycliste |
+| `B jonction 440` | hauteur du tube horizontal sur le tube de selle |
 | `copier A dans B`, `échanger`, `charger B 32`, `B nom Mon vélo` | actions sur les géométries |
 
 Les lignes non comprises restent dans le champ pour être corrigées, et **Annuler la dernière modification** revient en arrière. Les cotes se reconnaissent par leur nom ou un raccourci (`ha`, `sa`, `cs`, `drop`, `offset`, `entretoises`, `rise`…) : la liste complète est dans `commandes.js`.
