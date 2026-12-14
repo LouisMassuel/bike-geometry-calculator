@@ -3,7 +3,7 @@
   'use strict';
   const {
     calculer, PRESETS, GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, FOURCHES, ajusterPourFourche, DOUILLE_MINI,
-    lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee,
+    lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, morphologie, HAUTEUR_BOITIER_MINI,
   } = window.Geometrie;
 
   // Champs saisis : [clé, libellé, unité, pas]
@@ -183,7 +183,8 @@
     });
     $('#pointure').value = etat.cycliste.pointure;
     $('#chaussure').value = etat.cycliste.longueurChaussure || '';
-    $('#entrejambe').value = etat.cycliste.entrejambe || '';
+    for (const cle of MESURES_CM) $(`#${cle}`).value = etat.cycliste[cle] ? +(etat.cycliste[cle] / 10).toFixed(1) : '';
+    majPlaceholdersMesures();
     $('#chaussure').placeholder = `auto ≈ ${Math.round(longueurChaussureEstimee(etat.cycliste.pointure))}`;
     $('#nom-a').value = etat.a.nom;
     $('#nom-b').value = etat.b.nom;
@@ -456,25 +457,121 @@
   }
 
   // ---------- Cycliste ----------
+  const MESURES_CM = ['taille', 'entrejambe', 'buste', 'bras'];
+  const LIMITES_CM = { taille: [120, 220], entrejambe: [50, 110], buste: [40, 90], bras: [40, 90] };
+
   function brancherCycliste() {
     $('#pointure').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
       if (v >= 30 && v <= 55) { etat.cycliste.pointure = v; rafraichir(false); majPlaceholderChaussure(); }
-    });
-    $('#entrejambe').addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      etat.cycliste.entrejambe = v >= 500 && v <= 1100 ? v : null;
-      rafraichir(false);
     });
     $('#chaussure').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
       etat.cycliste.longueurChaussure = v >= 200 && v <= 400 ? v : null;
       rafraichir(false);
     });
+    for (const cle of MESURES_CM) {
+      $(`#${cle}`).addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        const [min, max] = LIMITES_CM[cle];
+        etat.cycliste[cle] = v >= min && v <= max ? v * 10 : null;
+        majPlaceholdersMesures();
+        rafraichir(false);
+      });
+    }
   }
   const majPlaceholderChaussure = () => {
     $('#chaussure').placeholder = `auto ≈ ${Math.round(longueurChaussureEstimee(etat.cycliste.pointure))}`;
   };
+  /** Les mesures vides affichent leur estimation d'après la taille. */
+  function majPlaceholdersMesures() {
+    const m = morphologie(etat.cycliste);
+    for (const cle of ['entrejambe', 'buste', 'bras']) {
+      $(`#${cle}`).placeholder = m.estimes.includes(cle) ? `≈ ${(m[cle] / 10).toFixed(0)} (estimé)` : '';
+    }
+  }
+
+  /** Cycliste utilisé pour les calculs : entrejambe estimé d'après la taille s'il manque. */
+  function cyclisteEffectif() {
+    const m = morphologie(etat.cycliste);
+    return { ...etat.cycliste, entrejambe: m.entrejambe };
+  }
+
+  function afficherCycliste(ra, rb) {
+    const m = morphologie(etat.cycliste);
+    const est = (cle) => (m.estimes.includes(cle) ? ' <span class="note">(estimé)</span>' : '');
+    const lignes = [];
+    const cellule = (r, f) => `<td>${f(r)}</td>`;
+    const ligne = (titre, f) => `<tr><th scope="row">${titre}</th>${cellule(ra, f)}${cellule(rb, f)}</tr>`;
+    if (m.hauteurSelleConseillee) {
+      const conseil = m.hauteurSelleConseillee;
+      lignes.push(ligne(`Hauteur de selle <span class="note">conseillée : ${Math.round(conseil)} mm (0,883 × entrejambe${est('entrejambe') ? ', estimé' : ''})</span>`,
+        (r) => { const h = r === ra ? etat.a.hauteurSelle : etat.b.hauteurSelle; const d = h - conseil;
+          return `${Math.round(h)} mm <span class="note">${Math.abs(d) < 5 ? '✓' : (d > 0 ? '+' : '−') + Math.round(Math.abs(d))}</span>`; }));
+    }
+    if (m.hautDuCorps) {
+      lignes.push(ligne(`Distance selle → cintre <span class="note">en % de buste + bras (${Math.round(m.hautDuCorps)} mm${m.estimes.some((c) => c !== 'entrejambe') ? ', estimé' : ''})</span>`,
+        (r) => `${Math.round(r.cotes.distanceSelleCintre)} mm <span class="note">${Math.round((100 * r.cotes.distanceSelleCintre) / m.hautDuCorps)} %</span>`));
+    }
+    lignes.push(ligne(`Enjambement <span class="note">marge sous l'entrejambe chaussé${est('entrejambe')}</span>`,
+      (r) => (Number.isFinite(r.cotes.margeEnjambement)
+        ? `${r.cotes.margeEnjambement < 0 ? '⚠ ' : ''}${Math.round(r.cotes.margeEnjambement)} mm` : '—')));
+    lignes.push(ligne('Orteils ↔ pneu avant <span class="note">marge en braquant</span>',
+      (r) => `${r.cotes.margeOrteils < 0 ? '⚠ ' : ''}${Math.round(r.cotes.margeOrteils)} mm`));
+    $('#bilan-cycliste tbody').innerHTML = lignes.join('');
+  }
+
+  // ---------- Roues 29 / 32 (mon projet) ----------
+  const JANTE_29 = 622;
+  const JANTE_32 = 686;
+
+  function brancherRoues() {
+    $('#bascule-29').addEventListener('click', () => {
+      const vers29 = etat.b.jante !== JANTE_29;
+      // Même cadre, même fourche : on ne change que la jante, le pneu garde sa largeur
+      etat.b.jante = vers29 ? JANTE_29 : JANTE_32;
+      if (etat.b.largeurPneu) etat.b.diametreRoue = Math.round(diametreExterieurMm(etat.b.jante, etat.b.largeurPneu));
+      rafraichir(true);
+    });
+  }
+
+  function afficherRoues(rb) {
+    const en29 = etat.b.jante === JANTE_29;
+    $('#bascule-29').setAttribute('aria-checked', String(en29));
+    const zone = $('#bilan-roues');
+    if (!en29) {
+      zone.className = 'bilan';
+      zone.innerHTML = `Roues de ${etat.b.jante === JANTE_32 ? '32"' : 'taille personnalisée'} : ${Math.round(etat.b.diametreRoue)} mm de diamètre.`;
+      return;
+    }
+    // Comparaison avec le même vélo en 32"
+    const en32 = { ...etat.b, jante: JANTE_32, diametreRoue: Math.round(diametreExterieurMm(JANTE_32, etat.b.largeurPneu)) };
+    const r32 = calculer(en32, cyclisteEffectif());
+    const c = rb.cotes;
+    const baisse = r32.cotes.hauteurBoitier - c.hauteurBoitier;
+    const problemes = [];
+    if (c.hauteurBoitier < HAUTEUR_BOITIER_MINI) {
+      const diametreUtile = 2 * (HAUTEUR_BOITIER_MINI + etat.b.dropBoitier);
+      const largeur = (diametreUtile - JANTE_29) / 2 / 25.4;
+      problemes.push(`<strong>Boîtier trop bas : ${Math.round(c.hauteurBoitier)} mm du sol</strong> (${HAUTEUR_BOITIER_MINI} mm minimum conseillé). ` +
+        `Le cadre a été dessiné pour du 32" : en 29", tout le vélo descend de ${Math.round(baisse)} mm et les pédales risquent de taper. ` +
+        `Solutions : un pneu d'au moins ${largeur.toFixed(1)}" (29 × ${largeur.toFixed(1)}), des manivelles plus courtes, ou un cadre avec moins de drop (${Math.round(etat.b.dropBoitier - (HAUTEUR_BOITIER_MINI - c.hauteurBoitier))} mm au lieu de ${etat.b.dropBoitier}).`);
+    }
+    if (c.trail < 70) problemes.push(`Trail faible (${Math.round(c.trail)} mm) : direction nerveuse, peut sembler instable à haute vitesse.`);
+    if (c.gardePedale < 100) problemes.push(`Garde au sol des pédales de ${Math.round(c.gardePedale)} mm seulement.`);
+    for (const a of rb.alertes) if (!a.startsWith('Boîtier très bas')) problemes.push(a);
+    const infos = [
+      `trail ${Math.round(r32.cotes.trail)} → ${Math.round(c.trail)} mm`,
+      `jeu pneu ↔ tube de selle ${Math.round(r32.cotes.jeuArriereTubeSelle)} → ${Math.round(c.jeuArriereTubeSelle)} mm`,
+      `marge orteils ${Math.round(r32.cotes.margeOrteils)} → ${Math.round(c.margeOrteils)} mm`,
+      `tube horizontal ${Math.round(r32.cotes.enjambement)} → ${Math.round(c.enjambement)} mm du sol`,
+    ];
+    zone.className = `bilan ${problemes.length ? 'bilan-ko' : 'bilan-ok'}`;
+    zone.innerHTML = (problemes.length
+      ? `<span aria-hidden="true">✗</span> En 29", il y a ${problemes.length > 1 ? 'des problèmes' : 'un problème'} :<ul>${problemes.map((t) => `<li>${t}</li>`).join('')}</ul>`
+      : '<span aria-hidden="true">✓</span> Le vélo fonctionne en 29".') +
+      `<p class="aide">Par rapport au 32" (${Math.round(r32.cotes.rayonRoue * 2)} → ${Math.round(c.rayonRoue * 2)} mm de roue) : ${infos.join(' ; ')}.</p>`;
+  }
 
   // ---------- Dégager la roue arrière (mon projet) ----------
   const REGLAGES = {
@@ -540,7 +637,7 @@
       (Number.isFinite(c.margeEnjambement)
         ? `<br><span aria-hidden="true">${c.margeEnjambement >= 25 ? '✓' : c.margeEnjambement >= 0 ? '⚠' : '✗'}</span> Enjambement : tube horizontal à <strong>${Math.round(c.enjambement)} mm</strong>, ` +
           (c.margeEnjambement >= 0 ? `${Math.round(c.margeEnjambement)} mm sous ton entrejambe chaussé.` : `${Math.round(-c.margeEnjambement)} mm au-dessus de ton entrejambe chaussé : baisse la jonction du tube horizontal.`)
-        : `<br>Enjambement : tube horizontal à ${Math.round(c.enjambement)} mm du sol (renseigne ton entrejambe en haut de page pour le vérifier).`) +
+        : `<br>Enjambement : tube horizontal à ${Math.round(c.enjambement)} mm du sol (renseigne ton entrejambe ou ta taille dans « Le cycliste », en bas de page, pour le vérifier).`) +
       `<br><span aria-hidden="true">${tigeOk ? '✓' : '✗'}</span> Tige de selle droite : ` +
       (tigeOk
         ? `une tige de <strong>${Math.ceil(c.tigeMini)} à ${Math.floor(c.tigeMaxi)} mm</strong> de long (enfoncée de ${Geometrie.INSERTION_MINI_TIGE} à ${Math.round(c.partieDroite)} mm, selle à ${etat.b.hauteurSelle} mm).`
@@ -602,7 +699,7 @@
   function referenceDe(geo) {
     const cles = CHAMPS.filter((c) => c.length > 1).map((c) => c[0]).concat('flecheCintrage', 'partieDroiteTubeSelle', 'jonctionTubeHorizontal');
     const trouve = Object.entries(PRESETS).find(([, p]) =>
-      cles.every((k) => Math.abs(p[k] - geo[k]) < 1e-9));
+      cles.every((k) => (p[k] ?? null) === (geo[k] ?? null) || Math.abs(p[k] - geo[k]) < 1e-9));
     return trouve ? trouve[0] : '';
   }
 
@@ -610,8 +707,9 @@
   function rafraichir(remplir) {
     if (remplir) remplirFormulaire();
     appliquerFourche();
-    const ra = calculer(etat.a, etat.cycliste);
-    const rb = calculer(etat.b, etat.cycliste);
+    const cyc = cyclisteEffectif();
+    const ra = calculer(etat.a, cyc);
+    const rb = calculer(etat.b, cyc);
     $('#titre-a').textContent = etat.a.nom || 'A';
     $('#titre-b').textContent = etat.b.nom || 'B';
     // La liste affiche le vélo de référence tant que ses cotes n'ont pas été modifiées
@@ -623,6 +721,8 @@
     afficherResultats(ra, rb);
     afficherDegagement(rb);
     afficherFourche(rb);
+    afficherRoues(rb);
+    afficherCycliste(ra, rb);
     afficherSchema(ra, rb);
     history.replaceState(null, '', `#${encoder()}`);
   }
@@ -634,5 +734,6 @@
   brancherDegagement();
   brancherCycliste();
   brancherFourche();
+  brancherRoues();
   rafraichir(true);
 })();

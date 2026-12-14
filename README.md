@@ -27,9 +27,14 @@ Ouvre `index.html` dans un navigateur (un double-clic suffit). Tu peux aussi :
 - copier un lien qui contient les deux géométries
 - exporter et importer les géométries en JSON
 
+## Roues 29 / 32
+
+Au-dessus du schéma, un interrupteur passe les roues de « Mon projet » de 32" à 29" (et inversement) en gardant la largeur du pneu. Le cadre et la fourche ne changent pas : le vélo reste posé à plat sur ses deux roues et descend simplement de la différence de rayon. L'encart signale les problèmes en 29" — en particulier un boîtier trop bas (moins de 285 mm du sol), avec les solutions possibles — et compare les cotes clés au 32".
+
 ## Cycliste et pneus
 
-- **Pointure** (EU) et **longueur de chaussure** (mm, facultative) en haut de page, communes aux deux vélos. Sans longueur, elle est estimée : pointure × 2/3 cm + 10 mm (≈ 297 mm en 43). Le bout de la chaussure est placé à 34 % de sa longueur devant l'axe de pédale (cale sous l'avant-pied), manivelle pointée vers l'axe avant : c'est la position qui touche quand on braque.
+- Section **Le cycliste** en bas de page, commune aux deux vélos : **taille**, **entrejambe**, **buste** (de l'entrejambe au creux du sternum), **bras** (de l'épaule au poing fermé), en cm, **pointure** (EU) et **longueur de chaussure** (mm, facultative). Une mesure vide est estimée d'après la taille (entrejambe ≈ 45 %, buste ≈ 35 %, bras ≈ 33 %). Le tableau dessous compare les deux vélos : hauteur de selle par rapport à la hauteur conseillée (0,883 × entrejambe, méthode LeMond), distance selle → cintre en % de buste + bras, marge d'enjambement et marge orteils ↔ pneu.
+- Longueur de chaussure : Sans longueur, elle est estimée : pointure × 2/3 cm + 10 mm (≈ 297 mm en 43). Le bout de la chaussure est placé à 34 % de sa longueur devant l'axe de pédale (cale sous l'avant-pied), manivelle pointée vers l'axe avant : c'est la position qui touche quand on braque.
 - **Jante** (26, 27.5, 29, 32") et **pneu** dans le tableau, par vélo. Le pneu se saisit en pouces VTT (`2.4`, `2,4"`) ou en mm (`61`, `61 mm`) : sous 10, ce sont des pouces. Le diamètre extérieur est recalculé (hauteur de flanc ≈ largeur du pneu, recoupé avec des mesures : 29 × 3.0 ≈ 775 mm, 32 × 2.25 ≈ 800 mm), et reste modifiable pour y mettre une mesure.
 
 ## Tube de selle et roue arrière
@@ -73,7 +78,7 @@ Au lieu de modifier les champs un par un, tu peux écrire ce que tu veux changer
 | `B roue 830` | diamètre de roue en mm |
 | `B courbure 35` | courbure (flèche) du tube de selle en mm |
 | `B pneu 2.6`, `pneu 65 mm`, `A jante 29` | pneu en pouces ou en mm, jante ; le diamètre suit |
-| `pointure 44`, `chaussure 305`, `chaussure auto`, `entrejambe 83 cm` | cycliste |
+| `taille 183`, `entrejambe 83`, `buste 64`, `bras 60`, `pointure 44`, `chaussure 305`, `chaussure auto` | cycliste (cm, sauf chaussure en mm) |
 | `B jonction 440` | hauteur du tube horizontal sur le tube de selle |
 | `copier A dans B`, `échanger`, `charger B 32`, `B nom Mon vélo` | actions sur les géométries |
 

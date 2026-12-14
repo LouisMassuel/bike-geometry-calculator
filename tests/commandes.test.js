@@ -84,3 +84,10 @@ test('pointure, chaussure, pneu et jante', () => {
   ({ etat } = appliquer('chaussure auto', { ...depart(), cycliste: { pointure: 43, longueurChaussure: 300 } }));
   assert.equal(etat.cycliste.longueurChaussure, null);
 });
+
+test('mesures du corps en cm', () => {
+  const { etat } = appliquer('taille 183\nbuste 64\nbras 60,5', depart());
+  assert.equal(etat.cycliste.taille, 1830);
+  assert.equal(etat.cycliste.buste, 640);
+  assert.equal(etat.cycliste.bras, 605);
+});

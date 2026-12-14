@@ -127,6 +127,15 @@
       etat.cycliste.pointure = v;
       return { ok: true, texte: `Pointure : ${fmt(avant)} → ${fmt(v)}` };
     }
+    // Mesures du corps en cm (ou en mm si suivi de « mm ») : « taille 183 », « buste 64 », « bras 60 »
+    m = t.match(/^(taille|buste|bras)\s+(\d+(?:\.\d+)?)\s*(mm|cm)?$/);
+    if (m) {
+      const v = m[3] === 'mm' ? parseFloat(m[2]) : parseFloat(m[2]) * 10;
+      const limites = { taille: [1200, 2200], buste: [400, 900], bras: [400, 900] }[m[1]];
+      if (v < limites[0] || v > limites[1]) return { ok: false, texte: `${m[1]} hors limites.` };
+      etat.cycliste[m[1]] = v;
+      return { ok: true, texte: `${m[1][0].toUpperCase() + m[1].slice(1)} → ${v / 10} cm` };
+    }
     m = t.match(/^entrejambe\s+(\d+(?:\.\d+)?)\s*(mm|cm)?$/);
     if (m) {
       let v = parseFloat(m[1]);

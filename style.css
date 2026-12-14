@@ -192,12 +192,6 @@ button:disabled { opacity: .5; cursor: default; }
 .titre-schema { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .titre-schema h2 { margin-bottom: .5rem; }
 
-/* Cycliste */
-.cycliste { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1.5rem; border: 0; border-top: 1px solid var(--bordure); margin: .25rem 0 0; padding: .9rem 0 0; }
-.cycliste legend { float: left; width: 100%; font-weight: 700; padding: 0; margin-bottom: .4rem; }
-.cycliste label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .2rem; }
-.cycliste input { width: 9rem; font-size: 1.05rem; }
-.cycliste .aide { flex-basis: 100%; margin: 0; font-size: .85rem; }
 
 /* Pneu */
 #saisie input[data-type="pneu"] { width: 6.5rem; text-align: right; }
@@ -224,3 +218,30 @@ button:disabled { opacity: .5; cursor: default; }
 input.impose { background: var(--surface); color: var(--texte-doux); border-style: dashed; }
 
 .bilan-attention { background: var(--surface); border: 1px dashed var(--alerte-texte); }
+
+/* Roues 29 / 32 */
+.roues { margin-top: 1.25rem; }
+.roues-ligne { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.roues h2 { margin: 0; }
+.roues .aide { margin: .35rem 0 0; }
+.bascule { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.15rem; }
+#bascule-29 { border: 0; background: none; padding: .25rem; border-radius: 999px; }
+.bascule-piste { display: block; width: 3.5rem; height: 1.9rem; border-radius: 999px; background: var(--couleur-b); position: relative; transition: background .15s; }
+.bascule-curseur { position: absolute; top: .2rem; left: .2rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--fond); transition: transform .15s; }
+#bascule-29[aria-checked="true"] .bascule-piste { background: var(--couleur-a); }
+#bascule-29[aria-checked="true"] .bascule-curseur { transform: translateX(1.6rem); }
+@media (prefers-reduced-motion: reduce) { .bascule-piste, .bascule-curseur { transition: none; } }
+#bilan-roues:empty { display: none; }
+#bilan-roues ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+
+/* Cycliste */
+.mesures { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem 1.5rem; margin-top: .75rem; }
+.mesures label { display: block; font-weight: 600; margin-bottom: .25rem; }
+.mesures input { width: 100%; font-size: 1.05rem; }
+.aide-champ { margin: .25rem 0 0; font-size: .8rem; color: var(--texte-doux); }
+.bilan-cycliste { margin-top: 1.25rem; }
+.bilan-cycliste thead th.nom-a { color: var(--couleur-a); }
+.bilan-cycliste thead th.nom-b { color: var(--couleur-b); }
+.bilan-cycliste td { white-space: nowrap; }
+.bilan-cycliste .note { font-size: .85rem; color: var(--texte-doux); font-weight: 400; }
+.sans-reference .bilan-cycliste tr > :nth-child(2) { display: none; }

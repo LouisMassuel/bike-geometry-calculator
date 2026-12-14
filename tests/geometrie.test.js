@@ -204,3 +204,25 @@ test('enjambement : alerte si le tube horizontal dépasse l\'entrejambe chaussé
   // Sans entrejambe : pas de vérification
   assert.ok(Number.isNaN(calculer(p).cotes.margeEnjambement));
 });
+
+test('morphologie : estimations d\'après la taille et hauteur de selle LeMond', () => {
+  const { morphologie } = require('../geometrie.js');
+  const m = morphologie({ taille: 1830, entrejambe: 830 });
+  assert.equal(m.entrejambe, 830);
+  assert.deepEqual(m.estimes, ['buste', 'bras']);
+  proche(m.hauteurSelleConseillee, 0.883 * 830, 1e-9, 'LeMond');
+  assert.equal(morphologie({}).entrejambe, null);
+});
+
+test('29 pouces sur le cadre 32" : même cadre, vélo plus bas, boîtier trop bas signalé', () => {
+  const { diametreExterieurMm, ajusterPourFourche } = require('../geometrie.js');
+  const p = PRESETS.velo32Enve;
+  const p29 = { ...p, jante: 622, diametreRoue: Math.round(diametreExterieurMm(622, p.largeurPneu)) };
+  // Le cadre ne change pas (la fourche du commerce n'adapte rien qui dépende de la roue)
+  assert.equal(ajusterPourFourche(p29).stack, p.stack);
+  const r32 = calculer(p), r29 = calculer(p29);
+  proche(r32.cotes.hauteurBoitier - r29.cotes.hauteurBoitier, (p.diametreRoue - p29.diametreRoue) / 2, 1e-9, 'baisse');
+  proche(r29.points.axeAvant.y, r29.points.axeArriere.y, 1e-9, 'posé à plat');
+  assert.ok(r29.alertes.some((a) => a.startsWith('Boîtier très bas')));
+  assert.ok(!r32.alertes.some((a) => a.startsWith('Boîtier très bas')));
+});

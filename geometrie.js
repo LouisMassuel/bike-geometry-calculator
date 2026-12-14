@@ -57,6 +57,9 @@
    * @property {number} pointure            pointure européenne
    * @property {number|null} [longueurChaussure]  longueur hors tout de la chaussure (mm), estimée si absente
    * @property {number|null} [entrejambe]  entrejambe pieds nus (mm), pour vérifier l'enjambement
+   * @property {number|null} [taille]  taille (mm)
+   * @property {number|null} [buste]   buste, de l'entrejambe au creux du sternum (mm)
+   * @property {number|null} [bras]    bras, de l'épaule au poing fermé (mm)
    */
 
   /** Distance d'un point P à la droite passant par A et B. */
@@ -83,6 +86,7 @@
   // Rayon de cintrage conseillé : ≈ 6 × le diamètre d'un tube de selle (34,9 mm),
   // une courbe douce qu'un cadreur cintre sans difficulté particulière
   const RAYON_CINTRAGE_CONSEILLE = 200;
+  const HAUTEUR_BOITIER_MINI = 285;  // mm, en dessous les pédales touchent souvent le sol en VTT
   const EPAISSEUR_CHAUSSURE = 20;    // mm ajoutés à l'entrejambe (mesurée pieds nus)
   const MARGE_ENJAMBEMENT = 25;      // mm de marge conseillée au-dessus du tube horizontal
 
@@ -338,6 +342,9 @@
       const source = cycliste.longueurChaussure ? `chaussure de ${Math.round(chaussure)} mm` : `pointure ${cycliste.pointure}, chaussure estimée à ${Math.round(chaussure)} mm`;
       alertes.push(`Chevauchement orteils ↔ pneu avant de ${Math.ceil(-cotes.margeOrteils)} mm (${source}) : en braquant, le pied touche la roue. Allonge le front-center (reach, angle de direction plus couché, offset) ou raccourcis les manivelles.`);
     }
+    if (hauteurBoitier < HAUTEUR_BOITIER_MINI) {
+      alertes.push(`Boîtier très bas : ${Math.round(hauteurBoitier)} mm du sol (${HAUTEUR_BOITIER_MINI} mm minimum conseillé en VTT), les pédales risquent de taper. Il faut un pneu plus haut, des manivelles plus courtes ou moins de drop.`);
+    }
     if (cotes.gardePedale < 0) {
       alertes.push('La pédale touche le sol.');
     }
@@ -351,7 +358,29 @@
    * Longueur de chaussure estimée : pointure × 2/3 cm (point de Paris) + 10 mm.
    */
   const DEPASSEMENT_ORTEILS = 0.34;
-  const CYCLISTE_DEFAUT = { pointure: 43, longueurChaussure: null, entrejambe: null };
+  const CYCLISTE_DEFAUT = { pointure: 43, longueurChaussure: null, entrejambe: null, taille: null, buste: null, bras: null };
+
+  /*
+   * Morphologie. Les mesures absentes sont estimées d'après la taille (proportions
+   * moyennes, à remplacer par de vraies mesures) :
+   *   entrejambe ≈ 45 % de la taille, buste ≈ 35 %, bras ≈ 33 %.
+   * Hauteur de selle conseillée (méthode LeMond) : 0,883 × entrejambe, du boîtier au dessus de la selle.
+   */
+  const PROPORTIONS = { entrejambe: 0.45, buste: 0.35, bras: 0.33 };
+  const RATIO_LEMOND = 0.883;
+
+  /** Mesures du cycliste en mm, complétées par des estimations ; `estimes` liste celles estimées. */
+  function morphologie(c) {
+    const m = { estimes: [] };
+    for (const cle of ['entrejambe', 'buste', 'bras']) {
+      if (c[cle] > 0) m[cle] = c[cle];
+      else if (c.taille > 0) { m[cle] = c.taille * PROPORTIONS[cle]; m.estimes.push(cle); }
+      else m[cle] = null;
+    }
+    m.hauteurSelleConseillee = m.entrejambe ? RATIO_LEMOND * m.entrejambe : null;
+    m.hautDuCorps = m.buste && m.bras ? m.buste + m.bras : null;
+    return m;
+  }
 
   function longueurChaussureEstimee(pointure) {
     return (pointure * 20) / 3 + 10;
@@ -543,7 +572,7 @@
 
   const api = {
     FOURCHES, ajusterPourFourche, DOUILLE_MINI, INSERTION_MINI_TIGE, HAUTEUR_SELLE_SUR_TIGE, FLECHE_MAX,
-    RAYON_CINTRAGE_CONSEILLE, rayonCourbureMini,
+    RAYON_CINTRAGE_CONSEILLE, rayonCourbureMini, HAUTEUR_BOITIER_MINI, morphologie, RATIO_LEMOND,
     GROUPE_PROJETS, CYCLISTE_DEFAUT, JANTES, calculer, jeuPneuTubeSelle,
     margeOrteilsPour, lireLargeurPneu, diametreExterieurMm, longueurChaussureEstimee, diametreExterieur, distancePointDroite, ROUES, PRESETS };
 
